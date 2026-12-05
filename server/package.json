@@ -36,5 +36,8 @@
   },
   "allowScripts": {
     "mongodb-memory-server@10.4.3": true
+  },
+  "overrides": {
+    "ws": "8.23.1"
   }
 }
