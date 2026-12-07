@@ -15,7 +15,7 @@ const subscribe = async (req, res, next) => {
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
     const consent = req.body?.consent === true;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 || !consent) {
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !consent) {
       return res.status(400).json({ success: false, message: 'Enter a valid email and provide newsletter consent.' });
     }
     const confirmationToken = crypto.randomBytes(32).toString('hex');
@@ -35,8 +35,8 @@ const subscribe = async (req, res, next) => {
       subject: 'Confirm your DevLog newsletter subscription',
       text: `Confirm your subscription: ${confirmUrl}\n\nTo unsubscribe later: ${unsubscribeUrl}`,
       html: `<p>Confirm your DevLog newsletter subscription:</p><p><a href="${confirmUrl}">Confirm subscription</a></p><p>If you did not request this, ignore this email.</p><p><a href="${unsubscribeUrl}">Unsubscribe</a></p>`,
-    }).catch((error) => {
-      require('../utils/logger').error(`[Newsletter] Confirmation email delivery failed for ${email}: ${error.message}`);
+    }).catch(() => {
+      require('../utils/logger').error('[Newsletter] Confirmation email delivery failed');
     });
     return successResponse(res, 202, 'Your subscription request was saved. If email delivery is configured, a confirmation link will arrive shortly.');
   } catch (error) { next(error); }
