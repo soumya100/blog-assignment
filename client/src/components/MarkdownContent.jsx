@@ -1,4 +1,5 @@
 import React from 'react';
+import ArticleImage from './ArticleImage';
 
 const headingId = (value) => value.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-');
 
@@ -18,7 +19,7 @@ const renderInline = (text, keyPrefix) => {
     const key = `${keyPrefix}-${index}`;
     const image = part.match(/^!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)$/);
     const imageUrl = image && safeHttpUrl(image[2]);
-    if (imageUrl) return <img key={key} className="article-inline-image" src={imageUrl} alt={image[1]} loading="lazy" decoding="async" />;
+    if (imageUrl) return <ArticleImage key={key} className="article-inline-image" src={imageUrl} alt={image[1]} />;
     if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={key}>{part.slice(2, -2)}</strong>;
     if (/^~~[^~]+~~$/.test(part)) return <del key={key}>{part.slice(2, -2)}</del>;
     if (/^\*[^*]+\*$/.test(part)) return <em key={key}>{part.slice(1, -1)}</em>;

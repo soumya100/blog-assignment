@@ -1,3 +1,4 @@
+import ArticleImage from '../components/ArticleImage';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -120,7 +121,7 @@ const CreateEditPost = () => {
   }, [content, title, id, isEditing, existingPost, watch]);
 
 
-  const uploadImage = async (file, cropToCover = false) => {
+  const uploadImage = async (file) => {
     if (!file) return '';
     if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
       throw new Error('Choose a JPEG, PNG, WebP or GIF image.');
@@ -137,25 +138,15 @@ const CreateEditPost = () => {
     let uploadData = dataUrl;
     if (file.type !== 'image/gif' && typeof createImageBitmap === 'function') {
       const bitmap = await createImageBitmap(file);
-      const targetRatio = 16 / 9;
-      let sourceX = 0;
-      let sourceY = 0;
-      let sourceWidth = bitmap.width;
-      let sourceHeight = bitmap.height;
-      if (cropToCover && bitmap.width / bitmap.height > targetRatio) {
-        sourceWidth = bitmap.height * targetRatio;
-        sourceX = (bitmap.width - sourceWidth) / 2;
-      } else if (cropToCover && bitmap.width / bitmap.height < targetRatio) {
-        sourceHeight = bitmap.width / targetRatio;
-        sourceY = (bitmap.height - sourceHeight) / 2;
-      }
-      const scale = Math.min(1, 1920 / sourceWidth);
+      const sourceWidth = bitmap.width;
+      const sourceHeight = bitmap.height;
+      const scale = Math.min(1, 1920 / Math.max(sourceWidth, sourceHeight));
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(sourceWidth * scale));
       canvas.height = Math.max(1, Math.round(sourceHeight * scale));
       const context = canvas.getContext('2d');
       if (!context) throw new Error('Image editing is not supported in this browser.');
-      context.drawImage(bitmap, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, sourceWidth, sourceHeight, 0, 0, canvas.width, canvas.height);
       uploadData = canvas.toDataURL(file.type === 'image/png' ? 'image/png' : file.type === 'image/webp' ? 'image/webp' : 'image/jpeg', 0.88);
       bitmap.close?.();
     }
@@ -173,7 +164,7 @@ const CreateEditPost = () => {
     if (!file) return;
     setIsUploadingImage(true);
     try {
-      const url = await uploadImage(file, true);
+      const url = await uploadImage(file);
       setValue('coverImage', url, { shouldDirty: true, shouldValidate: true });
       setDraftMessage('Cover image uploaded');
     } catch (error) {
@@ -267,7 +258,7 @@ const CreateEditPost = () => {
               <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleCoverUpload} disabled={isUploadingImage} hidden />
             </label>
             {errors.coverImage && <p className="field-error">{errors.coverImage.message}</p>}
-            {coverImage && !errors.coverImage && <img className="cover-image-preview" src={coverImage} alt="Article cover preview" onError={(event) => { event.currentTarget.style.display = 'none'; }} onLoad={(event) => { event.currentTarget.style.display = 'block'; }} />}
+            {coverImage && !errors.coverImage && <ArticleImage className="cover-image-preview" src={coverImage} alt="Article cover preview" loading="eager" />}
           </div>
 
           <div className="form-group">
@@ -328,7 +319,7 @@ const CreateEditPost = () => {
           </div>
           {showPreview && <div className="article-live-preview">
             <span className="preview-eyebrow">ARTICLE PREVIEW</span>
-            {coverImage && <img src={coverImage} alt="" />}
+            {coverImage && <ArticleImage className="article-cover" src={coverImage} alt="Article cover preview" loading="eager" />}
             <h1>{title || 'Your article title'}</h1>
             {watch('excerpt') && <p className="preview-excerpt">{watch('excerpt')}</p>}
             <MarkdownContent content={content} />

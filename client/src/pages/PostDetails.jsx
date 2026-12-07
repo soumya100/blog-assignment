@@ -1,3 +1,4 @@
+import ArticleImage from '../components/ArticleImage';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -620,7 +621,7 @@ const PostDetails = () => {
 
       
 
-      {post.coverImage && <img className="article-cover" src={post.coverImage} alt={post.title} loading="eager" />}
+      {post.coverImage && <ArticleImage className="article-cover" src={post.coverImage} alt={post.title} loading="eager" />}
       {post.excerpt && <p className="article-excerpt">{post.excerpt}</p>}
       {headings.length > 1 && (
         <nav className="article-toc" aria-label="Table of contents">
