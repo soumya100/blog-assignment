@@ -28,6 +28,7 @@ import {
 import CommentItem from '../components/CommentItem';
 import SEO from '../components/SEO';
 import MarkdownContent from '../components/MarkdownContent';
+import ArticleTextSize, { useArticleTextSize } from '../components/ArticleTextSize';
 
 import {
   Calendar,
@@ -93,7 +94,7 @@ const PostDetails = () => {
   const articleBodyRef = useRef(null);
   const [engagement, setEngagement] = useState({ likes: 0, claps: 0, myReaction: null });
   const [followState, setFollowState] = useState({ following: false, followers: 0 });
-  const [fontScale, setFontScale] = useState(100);
+  const [fontScale, setFontScale] = useArticleTextSize();
   const [relatedPosts] = useState([]);
   const headings = (post?.content || '').split('\n').filter((line) => /^#{1,3}\s+/.test(line)).map((line) => ({ level: line.match(/^#+/)[0].length, title: line.replace(/^#{1,3}\s+/, '').trim() }));
 
@@ -451,7 +452,7 @@ const PostDetails = () => {
   return (
     <>
     <div className="article-reading-progress" style={{ width: readingProgress + "%" }} aria-hidden="true" />
-    <article className="container" style={{ paddingTop: '2.5rem', maxWidth: '820px' }}>
+    <article className="container article-reading-page" style={{ paddingTop: '2.5rem', maxWidth: '820px', '--article-text-scale': fontScale / 100 }}>
       <SEO
         title={post.seoTitle || post.title}
         description={post.seoDescription || (post.content ? post.content.replace(/[#*`_~\[\]]/g, '').slice(0, 160).trim() + '...' : 'Technical article on DevLog')}
@@ -488,7 +489,7 @@ const PostDetails = () => {
           ))}
         </div>
 
-        <h1 style={{ fontSize: 'clamp(2rem, 4vw, 2.75rem)', lineHeight: 1.25, marginBottom: '1.5rem' }}>
+        <h1 className="article-reading-title">
           {post.title}
         </h1>
 
@@ -613,9 +614,7 @@ const PostDetails = () => {
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => window.open("https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(window.location.href), "_blank", "noopener,noreferrer")}>LinkedIn</button>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => window.open("https://twitter.com/intent/tweet?url=" + encodeURIComponent(window.location.href) + "&text=" + encodeURIComponent(post.title), "_blank", "noopener,noreferrer")}>X</button>
         </div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem' }}>
-          Text size <input aria-label="Article text size" type="range" min="85" max="125" step="5" value={fontScale} onChange={(event) => setFontScale(Number(event.target.value))} /> <span>{fontScale}%</span>
-        </label>
+        <ArticleTextSize value={fontScale} onChange={setFontScale} />
       </section>
 
 
@@ -639,7 +638,7 @@ const PostDetails = () => {
         ref={articleBodyRef}
         className="published-article-body"
         style={{
-          fontSize: (1.125 * fontScale / 100) + 'rem',
+          fontSize: 'calc(1.125rem * var(--article-text-scale, 1))',
           lineHeight: 1.8,
           color: 'var(--text-primary)',
           marginBottom: '4rem',
