@@ -17,6 +17,9 @@ const uploadImage = async (req, res, next) => {
     if (typeof dataUrl !== 'string') {
       return res.status(400).json({ success: false, message: 'Image data is required' });
     }
+    if (dataUrl.length > Math.ceil(MAX_BYTES / 3) * 4 + 100) {
+      return res.status(413).json({ success: false, message: 'Image must be smaller than 5 MB' });
+    }
     const match = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/.exec(dataUrl);
     if (!match) {
       return res.status(415).json({ success: false, message: 'Only JPEG, PNG, WebP and GIF images are supported' });
@@ -43,7 +46,7 @@ const uploadImage = async (req, res, next) => {
 
       const form = new FormData();
       form.append('file', new Blob([buffer], { type: mimeType }), filename);
-      form.append('public_id', filename.replace(/\\.[^.]+$/, ''));
+      form.append('public_id', filename.slice(0, -extension.length));
       form.append('folder', 'blog-platform');
       form.append('overwrite', 'false');
 
