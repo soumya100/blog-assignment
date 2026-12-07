@@ -1,4 +1,5 @@
 const express = require('express');
+const env = require('../config/env');
 const authRoutes = require('./authRoutes');
 const postRoutes = require('./postRoutes');
 const commentRoutes = require('./commentRoutes');
@@ -20,8 +21,11 @@ const router = express.Router();
 
 // Health Check
 router.get('/health', (req, res) => {
+  res.set('Cache-Control', 'no-store');
   return successResponse(res, 200, 'DevLog API is healthy', {
     status: 'UP',
+    environment: env.STAGING_MODE ? 'staging' : env.NODE_ENV,
+    ...(env.STAGING_MODE ? { serviceOrigin: new URL(env.BACKEND_URL).origin } : {}),
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
   });

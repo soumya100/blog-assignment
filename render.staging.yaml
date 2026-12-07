@@ -19,6 +19,8 @@ services:
         value: 10000
       - key: UPLOAD_DIR
         value: /tmp/devlog-staging-uploads
+      - key: BACKEND_URL
+        value: https://devlog-staging-api-c6u8-c6u8.onrender.com
       - key: STAGING_MODE
         value: "true"
       - key: STAGING_DB_NAME
