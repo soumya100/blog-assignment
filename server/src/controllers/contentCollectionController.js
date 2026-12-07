@@ -6,7 +6,7 @@ const { sanitizePublicUser } = require('../utils/publicUser');
 
 const fail = (status, message) => Object.assign(new Error(message), { statusCode: status });
 const validatePosts = async (ids, userId) => {
-  if (!Array.isArray(ids) || ids.length > 100 || ids.some((id) => !mongoose.isValidObjectId(id))) throw fail(400, 'Provide up to 100 valid article IDs');
+  if (!Array.isArray(ids) || ids.length > 100 || ids.some((id) => typeof id !== 'string' || !mongoose.isObjectIdOrHexString(id))) throw fail(400, 'Provide up to 100 valid article IDs');
   const posts = await Post.find({ _id: { $in: ids }, author: userId, isDeleted: false, status: 'published' }).select('_id');
   if (posts.length !== new Set(ids.map(String)).size) throw fail(400, 'Collections can only contain your own published articles');
   return ids;
@@ -15,7 +15,8 @@ const validatePosts = async (ids, userId) => {
 const list = async (req, res, next) => {
   try {
     const filter = { owner: req.user._id };
-    if (['series', 'collection'].includes(req.query.kind)) filter.kind = req.query.kind;
+    if (req.query.kind === 'series') filter.kind = 'series';
+    else if (req.query.kind === 'collection') filter.kind = 'collection';
     const items = await ContentCollection.find(filter).sort({ updatedAt: -1 }).populate('posts', 'title slug excerpt').lean();
     return successResponse(res, 200, 'Content library retrieved', items);
   } catch (error) { next(error); }

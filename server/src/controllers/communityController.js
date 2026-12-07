@@ -70,16 +70,17 @@ const getFollowingFeed = async (req, res, next) => {
 const reportContent = async (req, res, next) => {
   try {
     const { targetType, targetId, reason, details = '' } = req.body || {};
-    if (!['post', 'comment'].includes(targetType) || !mongoose.isValidObjectId(targetId)) throw fail(400, 'Invalid report target', 'INVALID_REPORT');
+    if (!['post', 'comment'].includes(targetType) || typeof targetId !== 'string' || !mongoose.isObjectIdOrHexString(targetId)) throw fail(400, 'Invalid report target', 'INVALID_REPORT');
     if (!['spam', 'harassment', 'hate', 'misinformation', 'copyright', 'other'].includes(reason)) throw fail(400, 'Select a valid report reason', 'INVALID_REPORT_REASON');
     const Model = targetType === 'post' ? Post : Comment;
-    const targetFilter = { _id: targetId, isDeleted: false };
+    const targetObjectId = new mongoose.Types.ObjectId(targetId);
+    const targetFilter = { _id: targetObjectId, isDeleted: false };
     if (targetType === 'post') targetFilter.status = 'published';
     const target = await Model.findOne(targetFilter).select('_id');
     if (!target) throw fail(404, 'Content not found', 'CONTENT_NOT_FOUND');
     const report = await ContentReport.findOneAndUpdate(
-      { reporter: req.user._id, targetType, target: targetId },
-      { $setOnInsert: { reporter: req.user._id, targetType, target: targetId, reason, details: String(details).slice(0, 1000) } },
+      { reporter: req.user._id, targetType, target: targetObjectId },
+      { $setOnInsert: { reporter: req.user._id, targetType, target: targetObjectId, reason, details: String(details).slice(0, 1000) } },
       { upsert: true, new: true, runValidators: true }
     );
     return successResponse(res, 201, 'Report submitted for review', { id: report._id, status: report.status });

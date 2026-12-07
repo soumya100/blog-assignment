@@ -2,19 +2,30 @@ import React from 'react';
 
 const headingId = (value) => value.toLowerCase().trim().replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-');
 
+// Only render absolute HTTP(S) destinations. React escapes all text nodes.
+const safeHttpUrl = (value) => {
+  try {
+    const url = new URL(value);
+    return ['https:', 'http:'].includes(url.protocol) && !url.username && !url.password
+      ? url.href : null;
+  } catch { return null; }
+};
+
 const renderInline = (text, keyPrefix) => {
   const pattern = /(!\[[^\]]*\]\(https?:\/\/[^\s)]+\)|\*\*[^*]+\*\*|~~[^~]+~~|\*[^*]+\*|`[^`]+`|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g;
   const parts = text.split(pattern);
   return parts.map((part, index) => {
     const key = `${keyPrefix}-${index}`;
     const image = part.match(/^!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)$/);
-    if (image) return <img key={key} className="article-inline-image" src={image[2]} alt={image[1]} loading="lazy" decoding="async" />;
+    const imageUrl = image && safeHttpUrl(image[2]);
+    if (imageUrl) return <img key={key} className="article-inline-image" src={imageUrl} alt={image[1]} loading="lazy" decoding="async" />;
     if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={key}>{part.slice(2, -2)}</strong>;
     if (/^~~[^~]+~~$/.test(part)) return <del key={key}>{part.slice(2, -2)}</del>;
     if (/^\*[^*]+\*$/.test(part)) return <em key={key}>{part.slice(1, -1)}</em>;
     if (/^`[^`]+`$/.test(part)) return <code key={key} className="article-inline-code">{part.slice(1, -1)}</code>;
     const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
-    if (link) return <a key={key} href={link[2]} target="_blank" rel="noopener noreferrer">{link[1]}</a>;
+    const linkUrl = link && safeHttpUrl(link[2]);
+    if (linkUrl) return <a key={key} href={linkUrl} target="_blank" rel="noopener noreferrer">{link[1]}</a>;
     return <React.Fragment key={key}>{part}</React.Fragment>;
   });
 };
