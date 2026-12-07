@@ -23,6 +23,14 @@ jobs:
           node-version: 22.22.2
           cache: npm
           cache-dependency-path: client/package-lock.json
+      - name: Verify isolated staging proxy before using credentials
+        env:
+          STAGING_FRONTEND_URL: ${{ vars.STAGING_FRONTEND_URL }}
+          STAGING_API_URL: ${{ vars.STAGING_API_URL }}
+          STAGING_ISOLATION_VERIFIED: ${{ vars.STAGING_ISOLATION_VERIFIED }}
+        run: |
+          test "$STAGING_ISOLATION_VERIFIED" = true || { echo 'Provider isolation approval is required'; exit 1; }
+          node qa/smoke/staging-smoke.mjs
       - name: Require staging URL and dedicated synthetic test account
         env:
           STAGING_FRONTEND_URL: ${{ vars.STAGING_FRONTEND_URL }}

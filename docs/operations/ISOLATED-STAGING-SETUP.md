@@ -31,10 +31,11 @@ Create a GitHub Environment named `staging`. Add these environment-scoped values
 |---|---|---|
 | `STAGING_FRONTEND_URL` | Variable | Exact HTTPS origin of the staging static site |
 | `STAGING_API_URL` | Variable | Exact HTTPS origin of the staging API |
+| `STAGING_ISOLATION_VERIFIED` | Variable | Set to `true` only after documented provider-side isolation approval; reset after provider changes |
 | `STAGING_E2E_EMAIL` | Secret | Dedicated synthetic test account |
 | `STAGING_E2E_PASSWORD` | Secret | Password for that synthetic account |
 
-Use the exact hostnames Render assigned. The workflows reject production hostnames and require the `devlog-staging-*.onrender.com` naming convention. Configure environment reviewers/approval if available.
+Use the exact hostnames Render assigned. The smoke preflight pins the two approved staging origins in `qa/smoke/staging-smoke.mjs`. A new service hostname requires a reviewed code change (including the k6 script). Direct and proxied health must both identify the staging API origin and `environment: staging`. This proves routing identity, not provider credential isolation. Configure environment reviewers/approval if available.
 
 ## 4. Run verification in order
 

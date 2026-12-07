@@ -1,9 +1,9 @@
 import process from 'node:process';
 
-const PRODUCTION_HOSTS = new Set([
-  'devlog-client-rq1y.onrender.com',
-  'blog-assignment-ds1d.onrender.com',
-]);
+const APPROVED_ORIGINS = Object.freeze({
+  STAGING_FRONTEND_URL: 'https://devlog-staging-client-c6u8-c6u8.onrender.com',
+  STAGING_API_URL: 'https://devlog-staging-api-c6u8-c6u8.onrender.com',
+});
 
 function readStagingOrigin(value, label) {
   if (!value) throw new Error(`Missing ${label}. Configure it in the GitHub staging environment.`);
@@ -15,11 +15,9 @@ function readStagingOrigin(value, label) {
     url.pathname !== '/' ||
     url.search ||
     url.hash ||
-    !url.hostname.endsWith('.onrender.com') ||
-    !url.hostname.startsWith('devlog-staging-') ||
-    PRODUCTION_HOSTS.has(url.hostname)
+    url.origin !== APPROVED_ORIGINS[label]
   ) {
-    throw new Error(`Refusing unsafe ${label}; expected an HTTPS devlog-staging-*.onrender.com origin.`);
+    throw new Error(`Refusing unsafe ${label}; expected the explicitly approved staging service origin.`);
   }
   return url;
 }
@@ -60,14 +58,16 @@ for (const path of ['/', '/login', '/register']) {
 
 const directHealth = await get(api, '/api/v1/health', 'application/json');
 const directPayload = await directHealth.json();
-if (directPayload?.success !== true || directPayload?.data?.status !== 'UP') {
+if (directPayload?.success !== true || directPayload?.data?.status !== 'UP' ||
+    directPayload?.data?.environment !== 'staging' || directPayload?.data?.serviceOrigin !== api.origin) {
   throw new Error('Staging API health payload is not healthy.');
 }
 console.log('PASS direct staging API health');
 
 const proxiedHealth = await get(frontend, '/api/v1/health', 'application/json');
 const proxiedPayload = await proxiedHealth.json();
-if (proxiedPayload?.success !== true || proxiedPayload?.data?.status !== 'UP') {
+if (proxiedPayload?.success !== true || proxiedPayload?.data?.status !== 'UP' ||
+    proxiedPayload?.data?.environment !== 'staging' || proxiedPayload?.data?.serviceOrigin !== api.origin) {
   throw new Error('Frontend /api proxy did not reach the staging API health endpoint.');
 }
 console.log('PASS staging frontend proxy routes to healthy staging API');

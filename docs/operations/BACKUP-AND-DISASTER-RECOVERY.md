@@ -23,7 +23,8 @@
 Run from a trusted operator workstation or secured backup runner with an approved backup-capable database credential. Never run this against an unapproved URI.
 
 ```bash
-# Prerequisites: mongodump, mongorestore, age, and sha256sum installed.
+# Prerequisites: mongodump, mongorestore, age, sha256sum, and Node.js installed.
+set -eu
 # Keep MONGODB_URI in a secret manager / protected shell environment.
 # BACKUP_AGE_RECIPIENT is the age public recipient; never expose the private identity.
 : "${MONGODB_URI:?Set MONGODB_URI from your secret manager}"
@@ -61,16 +62,33 @@ Upload only the `.age` archive and its checksum to a private, access-controlled 
 : "${BACKUP_AGE_IDENTITY_FILE:?Set the path to the separately protected age private identity}"
 : "${ENCRYPTED_BACKUP_FILE:?Set the path to the retrieved .age archive}"
 (cd "$(dirname "$ENCRYPTED_BACKUP_FILE")" && sha256sum -c "$(basename "$ENCRYPTED_BACKUP_FILE").sha256")
+set -eu
+: "${BACKUP_SOURCE_DB:?Set the exact approved source database name}"
+: "${RESTORE_TARGET_DB:?Set the new disposable devlog_restore_ database name}"
+: "${RESTORE_EXPECTED_HOST:?Set the independently verified isolated Atlas hostname}"
+export BACKUP_SOURCE_DB RESTORE_TARGET_DB RESTORE_EXPECTED_HOST RESTORE_MONGODB_URI
+node <<'NODE'
+const { BACKUP_SOURCE_DB: source, RESTORE_TARGET_DB: target, RESTORE_EXPECTED_HOST: host, RESTORE_MONGODB_URI: uri } = process.env;
+const u = new URL(uri);
+if (!/^[a-zA-Z0-9_]+$/.test(source) || !/^devlog_restore_[a-z0-9_]+$/.test(target) || source === target ||
+    u.protocol !== 'mongodb+srv:' || u.hostname !== host || decodeURIComponent(u.pathname.slice(1)) !== target ||
+    [...u.searchParams.keys()].some(key => key.toLowerCase() === 'dbname')) {
+  throw new Error('Restore destination does not match approved disposable target');
+}
+NODE
 RESTORE_DIR="$(mktemp -d)"
 RESTORE_ARCHIVE="$RESTORE_DIR/restore.archive.gz"
 trap 'rm -rf "$RESTORE_DIR"' EXIT
 age --decrypt --identity "$BACKUP_AGE_IDENTITY_FILE" \
   --output "$RESTORE_ARCHIVE" "$ENCRYPTED_BACKUP_FILE"
 mongorestore --uri="$RESTORE_MONGODB_URI" \
-  --archive="$RESTORE_ARCHIVE" --gzip --drop
+  --archive="$RESTORE_ARCHIVE" --gzip \
+  --nsInclude="$BACKUP_SOURCE_DB.*" \
+  --nsFrom="$BACKUP_SOURCE_DB.*" --nsTo="$RESTORE_TARGET_DB.*" \
+  --stopOnError
 ```
 
-The example uses `--drop` only against the disposable isolated restore target. Confirm the URI and target project independently before running it. Never use production credentials.
+The command restores only the explicitly selected source namespace into a new disposable database; it does not use `--drop`. Before executing it, set `BACKUP_SOURCE_DB` and `RESTORE_TARGET_DB` as described below, independently confirm the target project/hostname, verify that the target is empty, and use a credential authorized only for the disposable target database. Never use production credentials.
 
 5. Run integrity checks: expected collections, document counts, indexes, representative user/post/comment relationships, refresh-token expiry behavior, and application startup.
 6. Validate Cloudinary assets independently; confirm representative stored image URLs resolve and ownership metadata matches the restored records.
