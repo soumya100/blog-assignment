@@ -1,8 +1,21 @@
 User-agent: *
 Allow: /
-Allow: /posts/
+# Public article API data and JavaScript must remain crawlable for the SPA.
 Disallow: /admin
-Disallow: /admin/
-Disallow: /api/
+Disallow: /drafts
+Disallow: /posts/new
+Disallow: /posts/*/edit
+Disallow: /reader
+Disallow: /analytics
+Disallow: /import-export
+Disallow: /library
+Disallow: /mentions
+Disallow: /saved
+Disallow: /profile
+Disallow: /oauth/
+Disallow: /api/v1/auth/
+Disallow: /api/auth/
+Disallow: /api/v1/admin/
+Disallow: /api/admin/
 
 Sitemap: https://devlog-client-rq1y.onrender.com/sitemap.xml

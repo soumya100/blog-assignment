@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
@@ -10,6 +10,7 @@ import { AuthProvider } from './context/AuthContext';
 import { SocketProvider } from './context/SocketContext';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import SEO, { RouteSEO } from './components/SEO';
 import { PageLoader } from './components/SkeletonLoader';
 import ErrorBoundary from './components/ErrorBoundary';
 
@@ -76,6 +77,7 @@ function App() {
         <AuthProvider>
           <SocketProvider>
             <BrowserRouter>
+              <RouteSEO />
               <ErrorBoundary>
               <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
                 <Navbar />
@@ -154,7 +156,7 @@ function App() {
                       </Route>
 
                       {/* 404 Fallback */}
-                      <Route path="*" element={<Navigate to="/" replace />} />
+                      <Route path="*" element={<section className="container-narrow" style={{ paddingBlock: '4rem' }}><SEO title="Page not found" noIndex /><h1>Page not found</h1><p>This page does not exist or has moved.</p><Link to="/">Explore articles</Link></section>} />
                     </Routes>
                   </Suspense>
                   </ErrorBoundary>
