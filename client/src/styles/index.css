@@ -2734,3 +2734,58 @@ input:-webkit-autofill:active {
   .btn.editor-action { transition: none; }
   .editor-action-spinner { animation: none; }
 }
+
+/* Article reading scale: only reading content changes, not navigation or controls. */
+.article-reading-page .article-reading-title {
+  font-size: calc(clamp(2rem, 4vw, 2.75rem) * var(--article-text-scale, 1));
+  line-height: 1.25;
+  margin-bottom: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.article-reading-page .article-excerpt {
+  font-size: calc(1.125rem * var(--article-text-scale, 1));
+  line-height: 1.65;
+  margin: 1rem 0;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.article-reading-page .article-toc {
+  font-size: calc(1rem * var(--article-text-scale, 1));
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+.article-reading-page .article-toc h2 { font-size: 1.2em; margin-bottom: .5em; }
+.article-reading-page .article-toc ul { padding-inline-start: 1.2em; }
+.article-reading-page .published-article-body { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.article-reading-page .published-article-body .markdown-content { font-size: inherit; line-height: inherit; }
+.article-reading-page .published-article-body .markdown-content :is(p, ul, ol, blockquote) { font-size: 1em; line-height: inherit; margin-block: .75em; }
+.article-reading-page .published-article-body .markdown-content :is(ul, ol) { padding-inline-start: 1.5em; }
+.article-reading-page .published-article-body .markdown-content :is(li, a, strong, em, del, th, td) { font-size: inherit; }
+.article-reading-page .published-article-body .markdown-content :is(h1,h2,h3,h4,h5,h6) { margin-block: 1em .45em; overflow-wrap: anywhere; }
+.article-reading-page .published-article-body .markdown-content h1 { font-size: 1.8em; }
+.article-reading-page .published-article-body .markdown-content h2 { font-size: 1.5em; }
+.article-reading-page .published-article-body .markdown-content h3 { font-size: 1.25em; }
+.article-reading-page .published-article-body .markdown-content h4 { font-size: 1.15em; }
+.article-reading-page .published-article-body .markdown-content h5 { font-size: 1.05em; }
+.article-reading-page .published-article-body .markdown-content h6 { font-size: 1em; }
+.article-reading-page .published-article-body .markdown-content code { font-family: var(--font-mono); font-size: .9em; }
+.article-reading-page .published-article-body .markdown-content pre { font-size: .9em; white-space: pre; overflow-x: auto; overflow-wrap: normal; word-break: normal; }
+.article-reading-page .published-article-body .markdown-content pre code { font-size: inherit; }
+.article-reading-page .published-article-body .markdown-content table { font-size: .94em; }
+.article-reading-page .published-article-body .markdown-content .article-image-fallback { font-size: .85em; }
+.article-text-size { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; max-width: 100%; min-width: 0; }
+.article-text-size-label { color: var(--text-secondary); font-size: .85rem; font-weight: 600; }
+.article-text-size-controls { display: flex; align-items: center; flex-wrap: nowrap; gap: .4rem; min-width: 0; max-width: 100%; }
+.article-text-size-controls input[type="range"] { width: clamp(60px, 18vw, 110px); min-width: 0; accent-color: var(--accent-primary); cursor: pointer; }
+.article-text-size-controls .article-text-step { flex: none; width: 36px; min-height: 36px; padding: 0; border-radius: 8px; border-color: var(--border-strong); }
+.article-text-size-controls .article-text-reset { min-width: 3.5rem; min-height: 36px; padding: .3rem .5rem; font-size: .8rem; font-variant-numeric: tabular-nums; color: var(--text-secondary); background: transparent; border-color: var(--border-strong); }
+.article-text-size-controls .article-text-reset:disabled { opacity: 1; cursor: default; }
+.article-text-size-controls :is(button,input):focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+@media (max-width: 480px) {
+  .article-text-size { width: 100%; }
+  .article-text-size-controls { flex: 1 1 auto; }
+  .article-text-size-controls input[type="range"] { flex: 1 1 60px; }
+}
