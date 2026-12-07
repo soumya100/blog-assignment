@@ -122,24 +122,35 @@ const requireOwnership = (Model, idParamName = 'id', authorFieldName = 'author')
  * but allows public requests to proceed if omitted.
  */
 const optionalAuth = async (req, res, next) => {
+  // Public routes start anonymous. Only a verified identity may grant
+  // authenticated access to personalized or otherwise non-public data.
+  req.user = undefined;
+  let decoded;
   try {
-    const token = extractAccessToken(req);
-    if (token) {
-      try {
-        const decoded = verifyAccessToken(token);
-        if (!decoded || typeof decoded.sub !== 'string' || !mongoose.isObjectIdOrHexString(decoded.sub)) return next();
-        const user = await User.findById(decoded.sub);
-        if (user && user.status === USER_STATUS.ACTIVE) {
-          req.user = user;
-        }
-      } catch (e) {
-        // Silently ignore token errors for optional auth
-      }
+    // Verify even when credentials are absent; jwt.verify rejects missing,
+    // malformed, expired and invalidly signed tokens.
+    decoded = verifyAccessToken(extractAccessToken(req));
+  } catch (error) {
+    if (['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError'].includes(error.name)) {
+      return next();
     }
-    next();
-  } catch (err) {
-    next();
+    return next(error);
   }
+
+  if (!decoded || typeof decoded.sub !== 'string' || !mongoose.isObjectIdOrHexString(decoded.sub)) {
+    return next();
+  }
+
+  try {
+    const user = await User.findById(decoded.sub);
+    if (user && user.status === USER_STATUS.ACTIVE) {
+      req.user = user;
+    }
+  } catch (error) {
+    // An infrastructure failure is not an authentication outcome.
+    return next(error);
+  }
+  return next();
 };
 
 module.exports = {
