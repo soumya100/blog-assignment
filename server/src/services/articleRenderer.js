@@ -45,9 +45,14 @@ function renderMarkdown(content, origin) {
     }
     if (fenced) { code.push(line); continue; }
     if (line.includes('|') && /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(lines[i+1] || '')) {
-      flush(); const headers = cells(line); const rows = []; i += 2;
+      flush(); const start = i; const headers = cells(line); const rows = []; i += 2;
       while (i < lines.length && lines[i].includes('|') && lines[i].trim()) { rows.push(cells(lines[i])); i++; }
       i--;
+      // Bound table expansion even for adversarially wide, ragged Markdown.
+      if (headers.length * Math.max(1, rows.length) > 10000) {
+        blocks.push('<pre><code>' + escapeHtml(lines.slice(start, i+1).join('\n')) + '</code></pre>');
+        continue;
+      }
       blocks.push('<div class="markdown-table-wrap"><table><thead><tr>' + headers.map(x => '<th>' + inline(x, origin) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(row => '<tr>' + headers.map((_, j) => '<td>' + inline(row[j] || '', origin) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>');
       continue;
     }

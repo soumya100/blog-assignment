@@ -2,7 +2,7 @@ const Post = require('../models/Post');
 const mongoose = require('mongoose');
 const env = require('../config/env');
 const { getSiteOrigin } = require('./sitemapController');
-const { renderArticle, snapshotKey, escapeHtml } = require('../services/articleRenderer');
+const { renderArticle, snapshotKey } = require('../services/articleRenderer');
 const { renderSocialPng } = require('../services/socialPreview');
 const PROD = 'https://devlog-client-rq1y.onrender.com';
 const STAGING = 'https://devlog-staging-client-c6u8-c6u8.onrender.com';
@@ -18,7 +18,7 @@ function remember(cache, key, value, limit) {
 async function getShell(origin) {
   // Only fixed, owned frontend origins are contacted. No request URLs, cookies,
   // authorization headers or redirects are forwarded to this internal fetch.
-  if (origin !== PROD && origin !== STAGING) throw new Error('Unapproved article frontend');
+  if (origin !== (env.STAGING_MODE ? STAGING : PROD)) throw new Error('Unapproved article frontend');
   const existing = shells.get(origin);
   if (existing && Date.now() - existing.time < 30000) return existing.promise;
   const promise = (async () => {
@@ -46,7 +46,7 @@ async function getShell(origin) {
 async function findPublicArticle(identifier) {
   if (typeof identifier !== 'string' || identifier.length > 220 || !/^[a-zA-Z0-9_-]+$/.test(identifier)) return null;
   const identity = mongoose.isObjectIdOrHexString(identifier)
-    ? { $or: [{ _id: { $eq: new mongoose.Types.ObjectId(identifier) } }, { slug: { $eq: identifier } }] }
+    ? { _id: { $eq: new mongoose.Types.ObjectId(identifier) } }
     : { slug: { $eq: identifier } };
   return Post.findOne({ ...identity, status: 'published', isDeleted: false })
     .select('title slug content excerpt coverImage seoTitle seoDescription canonicalUrl noIndex author createdAt publishedAt updatedAt')
@@ -81,10 +81,11 @@ async function article(req,res,next) {
 async function social(req,res,next) {
   try {
     const post=await findPublicArticle(req.params.id);
-    if (!post || env.STAGING_MODE) return res.status(404).type('text/plain').send('Image not found');
+    res.set('Cache-Control','private, no-store');
+    if (env.STAGING_MODE) res.set('X-Robots-Tag','noindex');
+    if (!post) return res.status(404).type('text/plain').send('Image not found');
     const key=snapshotKey({id:post._id,title:post.title,author:post.author},'','',false);
     const png=cards.get(key)||remember(cards,key,renderSocialPng(post),24);
-    res.set('Cache-Control','private, no-store');
     return res.type('image/png').send(png);
   } catch(error){return next(error);}
 }
