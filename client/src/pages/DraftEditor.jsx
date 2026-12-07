@@ -1,3 +1,4 @@
+import ArticleImage from '../components/ArticleImage';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save, Send, FileText } from 'lucide-react';
@@ -198,7 +199,8 @@ const DraftEditor = () => {
         </div>
         <div className="form-group">
           <label className="form-label" htmlFor="draft-cover">Cover image URL (optional)</label>
-          <input id="draft-cover" className="form-input" type="url" value={coverImage} onChange={(event) => { setCoverImage(event.target.value); setSaveError(''); }} placeholder="https://example.com/cover.jpg" />
+          <input id="draft-cover" className="form-input" type="url" value={coverImage} onChange={(event) => { setCoverImage(event.target.value); setSaveError(''); }} placeholder="https://example.com/cover.jpg" maxLength={500} />
+          {coverImage.trim() && <ArticleImage className="cover-image-preview" src={coverImage} alt="Article cover preview" loading="eager" />}
         </div>
         <div className="form-group">
           <label className="form-label" htmlFor="draft-tags">Tags (comma separated)</label>
