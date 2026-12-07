@@ -14,9 +14,10 @@ const centralizedErrorHandler = (err, req, res, next) => {
     return errorResponse(res, 403, err.message, null, 'CORS_ERROR');
   }
 
-  logger.error(`Unhandled Request Error: ${err.message}`, {
+  logger.error('Unhandled request error', {
+    // Avoid logging raw errors and query strings that may include credentials or tokens.
     stack: env.NODE_ENV === 'development' ? err.stack : undefined,
-    url: req.originalUrl,
+    url: req.path,
     method: req.method,
   });
 
