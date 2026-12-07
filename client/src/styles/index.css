@@ -2629,3 +2629,29 @@ input:-webkit-autofill:active {
 .nav-search-clear:hover{color:var(--text-primary);background:var(--bg-elevated)}
 .nav-search-result.active{color:var(--text-primary);background:var(--bg-elevated)}
 .nav-search-empty[role=status]{color:var(--danger,var(--text-secondary))}
+
+/* Shared editorial AI assistant, used in new drafts and published articles. */
+.ai-writing-assistant {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elevated);
+  border-radius: var(--radius-md);
+}
+.ai-writing-heading { display: flex; align-items: flex-start; gap: 0.75rem; }
+.ai-writing-heading > svg { flex: none; margin-top: 0.2rem; color: var(--accent-primary); }
+.ai-writing-heading h3 { font-size: 1rem; margin: 0; }
+.ai-writing-heading p { font-size: 0.85rem; color: var(--text-secondary); }
+.ai-writing-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; }
+.ai-writing-field { display: grid; gap: 0.35rem; flex: 1 1 12rem; min-width: 0; }
+.ai-writing-brief { flex-basis: 100%; }
+.ai-writing-brief textarea { min-height: 6rem; }
+.ai-writing-result { display: grid; gap: 0.65rem; border-top: 1px solid var(--border-strong); padding-top: 0.85rem; min-width: 0; }
+.ai-writing-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ai-writing-assistant button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+@media (max-width: 480px) {
+  .ai-writing-controls > button { width: 100%; }
+  .ai-writing-actions > button { flex: 1 1 auto; white-space: normal; }
+}

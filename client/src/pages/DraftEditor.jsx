@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save, Send, FileText } from 'lucide-react';
 import { useCreateDraft, useDraft, usePublishDraft, useUpdateDraft } from '../hooks/useBlogApi';
 import MarkdownEditor from '../components/MarkdownEditor';
+import AIWritingAssistant from '../components/AIWritingAssistant';
 import { useSocket } from '../context/SocketContext';
 import apiClient from '../api/client';
 import { toast } from 'react-toastify';
@@ -212,6 +213,7 @@ const DraftEditor = () => {
           <small>Only the draft owner can invite collaborators. Changes sync live while both editors are connected.</small>
         </section>}
         {saveError && <div className="publishing-error" role="alert"><strong>Unable to complete this action</strong><span>{saveError}</span></div>}
+        <AIWritingAssistant key={id || 'new'} content={content} onChange={(value) => { setContent(value); setSaveError(''); }} disabled={busy} />
         <div className="form-group">
           <label className="form-label" htmlFor="draft-content">Article content</label>
           <MarkdownEditor value={content} onChange={(value) => { setContent(value); setSaveError(''); }} error={Boolean(saveError)} />
