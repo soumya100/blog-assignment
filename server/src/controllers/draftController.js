@@ -87,7 +87,7 @@ const updateDraft = async (req, res, next) => {
     if (typeof updates.title === 'string' && updates.title.length > 200) { const error = new Error('Title cannot exceed 200 characters'); error.statusCode = 400; error.code = 'VALIDATION_ERROR'; throw error; }
     if (typeof updates.excerpt === 'string' && updates.excerpt.length > 300) { const error = new Error('Excerpt cannot exceed 300 characters'); error.statusCode = 400; error.code = 'VALIDATION_ERROR'; throw error; }
     if (typeof updates.coverImage === 'string' && updates.coverImage.length > 500) { const error = new Error('Cover image reference cannot exceed 500 characters'); error.statusCode = 400; error.code = 'VALIDATION_ERROR'; throw error; }
-    const filter = { _id: req.params.id, $or: [{ author: req.user._id }, { collaborators: req.user._id }] };
+    const filter = { _id: new mongoose.Types.ObjectId(req.params.id), $or: [{ author: req.user._id }, { collaborators: req.user._id }] };
     if (Number.isInteger(req.body.revision)) filter.revision = req.body.revision;
     const draft = await Draft.findOneAndUpdate(
       filter,

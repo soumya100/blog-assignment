@@ -19,7 +19,6 @@ import {
   Clock,
   RotateCcw,
   Check,
-  Shield,
   Send,
 } from 'lucide-react';
 
@@ -90,7 +89,6 @@ const ForgotPassword = () => {
   });
 
   const newPasswordValue = watchPassword('password', '');
-  const confirmPasswordValue = watchPassword('confirmPassword', '');
 
   // Password Strength Checklist
   const rules = {

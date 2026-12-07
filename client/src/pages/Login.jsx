@@ -9,18 +9,17 @@ import { extractErrorMessage } from '../hooks/useApi';
 import { API_BASE_URL } from '../api/client';
 import SEO from '../components/SEO';
 import {
-  Lock,
   Mail,
   Key,
   Eye,
   EyeOff,
   AlertCircle,
-  ArrowRight,
   Shield,
   Radio,
   FileCheck,
   LogIn,
   UserPlus
+,
 } from 'lucide-react';
 
 const loginSchema = z.object({

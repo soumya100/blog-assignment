@@ -9,65 +9,51 @@ const logger = require('../utils/logger');
  * Prioritizes explicit client query, request origin/referer, and falls back to CLIENT_URL
  */
 const resolveClientUrl = (req, explicitClientUrl = null) => {
-  const candidate =
-    explicitClientUrl ||
-    req?.query?.client_url ||
-    req?.headers?.origin ||
-    (req?.headers?.referer
-      ? (() => {
-          try {
-            return new URL(req.headers.referer).origin;
-          } catch (e) {
-            return null;
-          }
-        })()
-      : null) ||
-    env.CLIENT_URL;
-
-  if (candidate) {
+  const allowed = (env.CLIENT_URL || '').split(',').map(value => {
     try {
-      const normalized = candidate.trim().replace(/\/$/, '');
-      if (
-        /^https:\/\/[a-zA-Z0-9-_]+\.onrender\.com$/.test(normalized) ||
-        /^https:\/\/[a-zA-Z0-9-_]+\.vercel\.app$/.test(normalized) ||
-        normalized === env.CLIENT_URL.replace(/\/$/, '') ||
-        normalized === 'http://localhost:5173' ||
-        normalized === 'http://127.0.0.1:5173' ||
-        normalized === 'http://localhost:3000' ||
-        normalized === 'http://localhost:5174' ||
-        (env.NODE_ENV !== 'production' && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(normalized))
-      ) {
-        return normalized;
+      const url = new URL(value.trim());
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return null;
+      if (env.NODE_ENV === 'production' && url.protocol !== 'https:') return null;
+      return url.origin;
+    } catch { return null; }
+  }).filter(Boolean);
+  const candidate = explicitClientUrl || req?.query?.client_url || req?.headers?.origin || req?.headers?.referer;
+  if (typeof candidate === 'string') {
+    try {
+      const url = new URL(candidate);
+      if (!url.username && !url.password && allowed.includes(url.origin)) {
+        return allowed.find(origin => origin === url.origin);
       }
-    } catch (e) {
-      // Fallback
-    }
+    } catch { /* Fall back to the configured frontend. */ }
   }
-  return env.CLIENT_URL.replace(/\/$/, '');
+  if (!allowed.length) throw new Error('No valid configured OAuth frontend origin');
+  return allowed[0];
 };
 
 /**
  * Dynamically resolve provider OAuth callback URL
  * Prevents accidental localhost callback in production / Render deployment
  */
-const resolveCallbackUrl = (provider, req = null) => {
+const resolveCallbackUrl = (provider) => {
   const configured = provider === 'google' ? env.GOOGLE_CALLBACK_URL : env.FACEBOOK_CALLBACK_URL;
   const isProd = env.NODE_ENV === 'production' || process.env.RENDER === 'true';
+  const callbackPath = '/api/v1/auth/' + provider + '/callback';
+  const allowedProtocol = url => url.protocol === 'https:' || (!isProd && url.protocol === 'http:');
 
-  if (configured && (!isProd || !configured.includes('localhost'))) {
-    return configured;
+  if (configured) {
+    const url = new URL(configured);
+    if (allowedProtocol(url) && !url.username && !url.password && !url.hash && !url.search &&
+        [callbackPath, '/api/auth/' + provider + '/callback'].includes(url.pathname)) return url.href;
+    throw new Error('Invalid configured OAuth callback URL');
   }
 
-  // Auto-detect production backend host from Render or request headers
-  const backendBase =
-    env.BACKEND_URL ||
-    process.env.RENDER_EXTERNAL_URL ||
-    (req
-      ? `${req.secure || req.headers?.['x-forwarded-proto'] === 'https' ? 'https' : req.protocol}://${req.get('host')}`
-      : '') ||
-    'http://localhost:5000';
-
-  return `${backendBase.replace(/\/$/, '')}/api/v1/auth/${provider}/callback`;
+  // Never derive a production callback destination from request Host headers.
+  const backendBase = env.BACKEND_URL || process.env.RENDER_EXTERNAL_URL ||
+    (!isProd ? 'http://localhost:5000' : '');
+  if (!backendBase) throw new Error('OAuth backend URL must be configured in production');
+  const url = new URL(backendBase);
+  if (!allowedProtocol(url) || url.username || url.password) throw new Error('Invalid OAuth backend URL');
+  return new URL(callbackPath, url.origin).href;
 };
 
 /**
@@ -92,16 +78,16 @@ const generateOAuthState = (clientUrl = '', callbackUrl = '') => {
  * Resilient across cross-subdomain redirections and proxy partitions on Render
  */
 const verifyOAuthState = (state, cookieState) => {
-  if (!state) return { isValid: false, clientUrl: null, callbackUrl: null };
-
-  const isDirectMatch = Boolean(cookieState && state === cookieState);
+  if (typeof state !== 'string' || typeof cookieState !== 'string' || state !== cookieState) {
+    return { isValid: false, clientUrl: null, callbackUrl: null };
+  }
 
   try {
     const parts = state.split('.');
     if (parts.length === 3) {
       const [timestampStr, nonce, receivedSig] = parts;
       const timestamp = parseInt(timestampStr, 36);
-      if (Date.now() - timestamp > 15 * 60 * 1000) {
+      if (!Number.isFinite(timestamp) || timestamp > Date.now() || Date.now() - timestamp > 10 * 60 * 1000) {
         return { isValid: false, clientUrl: null, callbackUrl: null };
       }
       const payload = `${timestampStr}.${nonce}`;
@@ -119,7 +105,7 @@ const verifyOAuthState = (state, cookieState) => {
     } else if (parts.length === 5) {
       const [timestampStr, nonce, clientB64, cbB64, receivedSig] = parts;
       const timestamp = parseInt(timestampStr, 36);
-      if (Date.now() - timestamp > 15 * 60 * 1000) {
+      if (!Number.isFinite(timestamp) || timestamp > Date.now() || Date.now() - timestamp > 10 * 60 * 1000) {
         return { isValid: false, clientUrl: null, callbackUrl: null };
       }
       const payload = `${timestampStr}.${nonce}.${clientB64}.${cbB64}`;
@@ -139,10 +125,6 @@ const verifyOAuthState = (state, cookieState) => {
     }
   } catch (err) {
     // Malformed state
-  }
-
-  if (isDirectMatch) {
-    return { isValid: true, clientUrl: null, callbackUrl: null };
   }
 
   return { isValid: false, clientUrl: null, callbackUrl: null };
@@ -192,14 +174,6 @@ const clearAuthCookies = (res, req = null) => {
   const baseOptions = getAuthCookieOptions(req);
   res.clearCookie(ACCESS_COOKIE_NAME, baseOptions);
   res.clearCookie(REFRESH_COOKIE_NAME, baseOptions);
-};
-
-const setRefreshTokenCookie = (res, token, req = null) => {
-  setAuthCookies(res, { refreshToken: token }, req);
-};
-
-const clearRefreshTokenCookie = (res, req = null) => {
-  clearAuthCookies(res, req);
 };
 
 const register = async (req, res, next) => {
@@ -368,33 +342,6 @@ const oauthDevLogin = async (req, res, next) => {
   }
 };
 
-// Short-lived in-memory cache to deduplicate rapid or replayed OAuth callback requests
-// Prevents "This authorization code has been used" from Facebook / Google on rapid retries
-const oauthCodeCache = new Map();
-
-const getCachedOAuthResult = (code) => {
-  if (!code) return null;
-  const entry = oauthCodeCache.get(code);
-  if (entry && Date.now() - entry.timestamp < 60 * 1000) {
-    return entry;
-  }
-  if (entry) {
-    oauthCodeCache.delete(code);
-  }
-  return null;
-};
-
-const setCachedOAuthResult = (code, result) => {
-  if (!code) return;
-  const now = Date.now();
-  for (const [k, v] of oauthCodeCache.entries()) {
-    if (now - v.timestamp > 60 * 1000) {
-      oauthCodeCache.delete(k);
-    }
-  }
-  oauthCodeCache.set(code, { ...result, timestamp: now });
-};
-
 /**
  * Live Google OAuth 2.0 Flow
  */
@@ -406,16 +353,15 @@ const googleAuth = (req, res) => {
     return res.redirect(`${targetClientUrl}/login?notice=OAUTH_SETUP_REQUIRED&provider=google`);
   }
 
-  const callbackUrl = resolveCallbackUrl('google', req);
+  const callbackUrl = resolveCallbackUrl('google');
   const state = generateOAuthState(targetClientUrl, callbackUrl);
 
   res.cookie('oauth_state', state, {
     httpOnly: true,
     secure: env.NODE_ENV === 'production' || process.env.RENDER === 'true',
-    sameSite: (env.NODE_ENV === 'production' || process.env.RENDER === 'true') ? 'none' : 'lax',
+    sameSite: 'lax',
     path: '/',
     maxAge: 10 * 60 * 1000,
-    ...((env.NODE_ENV === 'production' || process.env.RENDER === 'true') ? { partitioned: true } : {}),
   });
 
   const queryParams = new URLSearchParams({
@@ -439,7 +385,7 @@ const googleCallback = async (req, res, next) => {
     res.clearCookie('oauth_state', {
       httpOnly: true,
       secure: env.NODE_ENV === 'production' || process.env.RENDER === 'true',
-      sameSite: (env.NODE_ENV === 'production' || process.env.RENDER === 'true') ? 'none' : 'lax',
+      sameSite: 'lax',
       path: '/',
     });
 
@@ -456,17 +402,8 @@ const googleCallback = async (req, res, next) => {
       return res.redirect(`${targetClientUrl}/oauth/callback?error=INVALID_OAUTH_STATE`);
     }
 
-    const callbackUrl = stateVerification.callbackUrl || resolveCallbackUrl('google', req);
+    const callbackUrl = stateVerification.callbackUrl || resolveCallbackUrl('google');
 
-    // Check if this exact code was already processed in the last 60s
-    const cached = getCachedOAuthResult(code);
-    if (cached && cached.accessToken) {
-      setAuthCookies(res, {
-        accessToken: cached.accessToken,
-        refreshToken: cached.refreshToken,
-      }, req);
-      return res.redirect(`${targetClientUrl}/oauth/callback?token=${cached.accessToken}`);
-    }
 
     const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
@@ -521,10 +458,6 @@ const googleCallback = async (req, res, next) => {
       refreshToken: result.refreshToken,
     }, req);
 
-    setCachedOAuthResult(code, {
-      accessToken: result.accessToken,
-      refreshToken: result.refreshToken,
-    });
 
     return res.redirect(`${targetClientUrl}/oauth/callback?token=${result.accessToken}`);
   } catch (err) {
@@ -543,16 +476,15 @@ const facebookAuth = (req, res) => {
     return res.redirect(`${targetClientUrl}/login?notice=OAUTH_SETUP_REQUIRED&provider=facebook`);
   }
 
-  const callbackUrl = resolveCallbackUrl('facebook', req);
+  const callbackUrl = resolveCallbackUrl('facebook');
   const state = generateOAuthState(targetClientUrl, callbackUrl);
 
   res.cookie('oauth_facebook_state', state, {
     httpOnly: true,
     secure: env.NODE_ENV === 'production' || process.env.RENDER === 'true',
-    sameSite: (env.NODE_ENV === 'production' || process.env.RENDER === 'true') ? 'none' : 'lax',
+    sameSite: 'lax',
     path: '/',
     maxAge: 10 * 60 * 1000,
-    ...((env.NODE_ENV === 'production' || process.env.RENDER === 'true') ? { partitioned: true } : {}),
   });
 
   const queryParams = new URLSearchParams({
@@ -574,7 +506,7 @@ const facebookCallback = async (req, res, next) => {
     res.clearCookie('oauth_facebook_state', {
       httpOnly: true,
       secure: env.NODE_ENV === 'production' || process.env.RENDER === 'true',
-      sameSite: (env.NODE_ENV === 'production' || process.env.RENDER === 'true') ? 'none' : 'lax',
+      sameSite: 'lax',
       path: '/',
     });
 
@@ -591,17 +523,9 @@ const facebookCallback = async (req, res, next) => {
       return res.redirect(`${targetClientUrl}/oauth/callback?error=INVALID_OAUTH_STATE`);
     }
 
-    const callbackUrl = stateVerification.callbackUrl || resolveCallbackUrl('facebook', req);
+    const callbackUrl = stateVerification.callbackUrl || resolveCallbackUrl('facebook');
 
     // Check if this exact code was already processed in the last 60s
-    const cached = getCachedOAuthResult(code);
-    if (cached && cached.accessToken) {
-      setAuthCookies(res, {
-        accessToken: cached.accessToken,
-        refreshToken: cached.refreshToken,
-      }, req);
-      return res.redirect(`${targetClientUrl}/oauth/callback?token=${cached.accessToken}`);
-    }
 
     const tokenUrl = `https://graph.facebook.com/v18.0/oauth/access_token?${new URLSearchParams({
       client_id: env.FACEBOOK_CLIENT_ID,
@@ -667,10 +591,6 @@ const facebookCallback = async (req, res, next) => {
       refreshToken: result.refreshToken,
     }, req);
 
-    setCachedOAuthResult(code, {
-      accessToken: result.accessToken,
-      refreshToken: result.refreshToken,
-    });
 
     return res.redirect(`${targetClientUrl}/oauth/callback?token=${result.accessToken}`);
   } catch (err) {

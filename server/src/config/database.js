@@ -30,8 +30,13 @@ const validateStagingMongoTarget = (uri, expectedDatabase, expectedHost) => {
     throw new Error('STAGING_MODE received an invalid MongoDB URI.');
   }
 
-  const uriDatabase = parsed.searchParams.get('dbName') || decodeURIComponent(parsed.pathname.slice(1));
-  if (parsed.hostname !== expectedHost || uriDatabase !== expectedDatabase) {
+  const uriDatabase = decodeURIComponent(parsed.pathname.slice(1));
+  const databaseOverrides = [...parsed.searchParams.entries()]
+    .filter(([key]) => key.toLowerCase() === 'dbname')
+    .map(([, value]) => value);
+  if (!['mongodb:', 'mongodb+srv:'].includes(parsed.protocol) ||
+      parsed.hostname !== expectedHost || uriDatabase !== expectedDatabase ||
+      databaseOverrides.some(value => value !== expectedDatabase) || databaseOverrides.length > 1) {
     throw new Error('Staging MongoDB target mismatch. Refusing to connect: verify the dedicated staging Atlas host and database name.');
   }
   return true;
@@ -54,6 +59,7 @@ const connectDB = async (uriOverride = null) => {
       logger.info('Connecting to configured MongoDB database.');
       await mongoose.connect(targetUri, {
         serverSelectionTimeoutMS: 5000,
+        ...(env.STAGING_MODE ? { dbName: env.STAGING_DB_NAME } : {}),
       });
       logger.info('Connected to MongoDB successfully.');
       return;

@@ -14,10 +14,8 @@ import {
   Check,
   X,
   AlertCircle,
-  ArrowRight,
   ShieldCheck,
   ArrowLeft,
-  CheckCircle2,
 } from 'lucide-react';
 
 const resetPasswordSchema = z
@@ -61,7 +59,6 @@ const ResetPassword = () => {
   });
 
   const password = watch('password', '');
-  const confirmPassword = watch('confirmPassword', '');
 
   // Live password rules checklist
   const rules = {

@@ -80,9 +80,12 @@ const getDashboardStats = async () => {
 const getUsers = async ({ page = 1, limit = 10, search, role, status }) => {
   const filter = {};
 
+  if (role && !Object.values(ROLES).includes(role)) throw Object.assign(new Error('Invalid role filter'), { statusCode: 400 });
+  if (status && !Object.values(USER_STATUS).includes(status)) throw Object.assign(new Error('Invalid status filter'), { statusCode: 400 });
   if (role) filter.role = role;
   if (status) filter.status = status;
 
+  if (search !== undefined && (typeof search !== 'string' || search.length > 200)) throw Object.assign(new Error('Invalid search filter'), { statusCode: 400 });
   if (search) {
     const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     filter.$or = [
@@ -282,6 +285,7 @@ const getAdminComments = async ({ page = 1, limit = 15 }) => {
  */
 const getActivityLogs = async ({ page = 1, limit = 20, action }) => {
   const filter = {};
+  if (action && !Object.values(ACTIVITY_TYPES).includes(action)) throw Object.assign(new Error('Invalid activity filter'), { statusCode: 400 });
   if (action) filter.action = action;
 
   const skip = (page - 1) * limit;

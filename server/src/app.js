@@ -22,7 +22,7 @@ app.set('trust proxy', 1);
 // Security Headers
 app.use(
   helmet({
-    contentSecurityPolicy: env.NODE_ENV === 'production' ? {
+    contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'"],
@@ -35,8 +35,8 @@ app.use(
         frameAncestors: ["'none'"],
         formAction: ["'self'", 'https:'],
       },
-    } : false,
-    crossOriginEmbedderPolicy: false,
+    },
+    // Helmet defaults to no COEP; external images remain supported.
   })
 );
 
@@ -101,13 +101,28 @@ app.use(
 
 // HTTP Logging
 if (env.NODE_ENV !== 'test') {
-  app.use(morgan('dev'));
+  // Never log query strings, which can contain OAuth codes or recovery tokens.
+  morgan.token('safe-path', req => req.path);
+  app.use(morgan(':method :safe-path :status :response-time ms'));
 }
 
 // Request parsers with size boundaries (supports compressed user profile image uploads)
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(cookieParser(env.COOKIE_SECRET));
+
+// Cookie-authenticated state changes require a trusted browser origin. CORS
+// alone does not prevent a cross-site form from reaching the server.
+app.use((req, res, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  const origin = req.get('origin');
+  const cookieAuth = Boolean(req.cookies?.accessToken || req.cookies?.refreshToken || req.signedCookies?.accessToken || req.signedCookies?.refreshToken);
+  if ((origin && !isOriginAllowed(origin)) || (!origin && req.get('sec-fetch-site') === 'cross-site') ||
+      (cookieAuth && env.NODE_ENV === 'production' && !origin)) {
+    return res.status(403).json({ success: false, error: { code: 'CSRF_ORIGIN_REJECTED', message: 'Request origin is not trusted' } });
+  }
+  return next();
+});
 
 // NoSQL injection sanitizer
 app.use(sanitizeInput);

@@ -69,8 +69,6 @@ describe('Frontend Authentication Views', () => {
 });
 
 describe('Pure HttpOnly Cookie Authentication & Session Restoration', () => {
-  let originalLocalStorage;
-  let originalSessionStorage;
 
   beforeEach(() => {
     localStorage.clear();
@@ -190,7 +188,7 @@ describe('Pure HttpOnly Cookie Authentication & Session Restoration', () => {
     const postSpy = vi.spyOn(apiClient, 'post').mockResolvedValue({ success: true });
 
     const LogoutConsumer = () => {
-      const { logout, isAuthenticated, user } = useAuth();
+      const { logout, isAuthenticated } = useAuth();
       return (
         <div>
           <button onClick={logout}>Sign Out Action</button>

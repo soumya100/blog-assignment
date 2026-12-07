@@ -10,7 +10,7 @@ import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import ConfirmModal from '../components/ConfirmModal';
-import { queryKeys, extractErrorMessage } from '../hooks/useApi';
+import { queryKeys } from '../hooks/useApi';
 import {
   usePost,
   useComments,
@@ -31,15 +31,12 @@ import MarkdownContent from '../components/MarkdownContent';
 import {
   Calendar,
   Clock,
-  User as UserIcon,
-  Tag,
   Edit3,
   Trash2,
   Share2,
   Check,
   ArrowLeft,
   Send,
-  Lock,
   MessageSquare,
   AlertCircle,
   Bookmark,
@@ -83,20 +80,20 @@ const PostDetails = () => {
   };
 
   // Edit Comment state
-  const [editingCommentId, setEditingCommentId] = useState(null);
+  const [, setEditingCommentId] = useState(null);
   const [editCommentText, setEditCommentText] = useState('');
-  const [isUpdatingComment, setIsUpdatingComment] = useState(false);
+  const [, setIsUpdatingComment] = useState(false);
 
   // Delete Modal state
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null); // { type: 'post' | 'comment', id }
   const [copiedLink, setCopiedLink] = useState(false);
-  const [readingProgress, setReadingProgress] = useState(0);
+  const [readingProgress] = useState(0);
   const articleBodyRef = useRef(null);
   const [engagement, setEngagement] = useState({ likes: 0, claps: 0, myReaction: null });
   const [followState, setFollowState] = useState({ following: false, followers: 0 });
   const [fontScale, setFontScale] = useState(100);
-  const [relatedPosts, setRelatedPosts] = useState([]);
+  const [relatedPosts] = useState([]);
   const headings = (post?.content || '').split('\n').filter((line) => /^#{1,3}\s+/.test(line)).map((line) => ({ level: line.match(/^#+/)[0].length, title: line.replace(/^#{1,3}\s+/, '').trim() }));
 
 

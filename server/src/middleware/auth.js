@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const { verifyAccessToken } = require('../utils/jwt');
 const { errorResponse } = require('../utils/apiResponse');
@@ -36,6 +37,10 @@ const requireAuth = async (req, res, next) => {
       if (err.name === 'TokenExpiredError') {
         return errorResponse(res, 401, 'Access token has expired', null, 'TOKEN_EXPIRED');
       }
+      return errorResponse(res, 401, 'Invalid access token', null, 'INVALID_TOKEN');
+    }
+
+    if (!decoded || typeof decoded.sub !== 'string' || !mongoose.isObjectIdOrHexString(decoded.sub)) {
       return errorResponse(res, 401, 'Invalid access token', null, 'INVALID_TOKEN');
     }
 
@@ -122,6 +127,7 @@ const optionalAuth = async (req, res, next) => {
     if (token) {
       try {
         const decoded = verifyAccessToken(token);
+        if (!decoded || typeof decoded.sub !== 'string' || !mongoose.isObjectIdOrHexString(decoded.sub)) return next();
         const user = await User.findById(decoded.sub);
         if (user && user.status === USER_STATUS.ACTIVE) {
           req.user = user;

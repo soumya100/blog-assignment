@@ -185,9 +185,9 @@ const ensureInitialData = async () => {
         });
       }
 
-      let userCarol = await User.findOne({ email: 'carol@example.com' });
+      const userCarol = await User.findOne({ email: 'carol@example.com' });
       if (!userCarol) {
-        userCarol = await User.create({
+        await User.create({
           username: 'carol_designer',
           email: 'carol@example.com',
           password: 'UserPass123!',

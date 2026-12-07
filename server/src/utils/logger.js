@@ -1,13 +1,5 @@
 const env = require('../config/env');
 
-const levels = {
-  error: 0,
-  warn: 1,
-  info: 2,
-  http: 3,
-  debug: 4,
-};
-
 const colors = {
   error: '\x1b[31m', // Red
   warn: '\x1b[33m',  // Yellow
@@ -17,11 +9,14 @@ const colors = {
   reset: '\x1b[0m',
 };
 
+// Keep each event on a single line and neutralize terminal control characters.
+const singleLine = (value) => String(value).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, ' ');
+
 const formatMessage = (level, message, meta = null) => {
   const timestamp = new Date().toISOString();
   const color = colors[level] || colors.reset;
   const metaStr = meta ? (typeof meta === 'object' ? ` ${JSON.stringify(meta)}` : ` ${meta}`) : '';
-  return `${color}[${timestamp}] [${level.toUpperCase()}]${colors.reset}: ${message}${metaStr}`;
+  return `${color}[${timestamp}] [${level.toUpperCase()}]${colors.reset}: ${singleLine(message)}${singleLine(metaStr)}`;
 };
 
 const logger = {

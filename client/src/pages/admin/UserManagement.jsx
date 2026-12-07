@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import ConfirmModal from '../../components/ConfirmModal';
 import Pagination from '../../components/Pagination';
 import Switch from '../../components/Switch';
-import { Search, UserX, Shield, CheckCircle, XCircle, Trash2 } from 'lucide-react';
+import { Search, Trash2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-toastify';
 import { queryKeys, extractErrorMessage } from '../../hooks/useApi';

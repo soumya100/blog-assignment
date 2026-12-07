@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const adminService = require('../services/adminService');
 const { successResponse, paginatedResponse } = require('../utils/apiResponse');
 const ContentReport = require('../models/ContentReport');
@@ -98,7 +99,11 @@ const getContentReports = async (req, res, next) => {
   try {
     const page = Math.max(1, Number.parseInt(req.query.page || '1', 10));
     const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit || '20', 10)));
-    const filter = req.query.status ? { status: req.query.status } : {};
+    const { status } = req.query;
+    if (status && !['open', 'reviewing', 'resolved', 'dismissed'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid moderation status' });
+    }
+    const filter = status ? { status } : {};
     const [items, total] = await Promise.all([
       ContentReport.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit)
         .populate('reporter', 'username email')
@@ -112,10 +117,15 @@ const getContentReports = async (req, res, next) => {
 const updateContentReport = async (req, res, next) => {
   try {
     const { status } = req.body || {};
-    if (!['open', 'reviewing', 'resolved', 'dismissed'].includes(status)) {
+    if (typeof status !== 'string' || !['open', 'reviewing', 'resolved', 'dismissed'].includes(status)) {
       return res.status(400).json({ success: false, message: 'Invalid moderation status' });
     }
-    const report = await ContentReport.findByIdAndUpdate(req.params.id, { status }, { new: true, runValidators: true });
+    if (!mongoose.isObjectIdOrHexString(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid report ID' });
+    const report = await ContentReport.findOneAndUpdate(
+      { _id: { $eq: new mongoose.Types.ObjectId(req.params.id) } },
+      { $set: { status } },
+      { new: true, runValidators: true },
+    );
     if (!report) return res.status(404).json({ success: false, message: 'Report not found' });
     return successResponse(res, 200, 'Report status updated', report);
   } catch (error) { next(error); }

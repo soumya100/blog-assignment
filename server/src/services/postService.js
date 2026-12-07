@@ -71,6 +71,11 @@ const createPost = async ({ title, content, excerpt, tags = [], coverImage = '',
  */
 const getPosts = async ({ page = 1, limit = 10, search, tag, author, includeDeleted = false }) => {
   const filter = {};
+  for (const value of [search, tag, author]) {
+    if (value !== undefined && value !== null && (typeof value !== 'string' || value.length > 200)) {
+      throw Object.assign(new Error('Invalid post filter'), { statusCode: 400 });
+    }
+  }
 
   if (!includeDeleted) {
     filter.isDeleted = false;
