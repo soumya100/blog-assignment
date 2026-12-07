@@ -58,11 +58,11 @@ Upload only the `.age` archive and its checksum to a private, access-controlled 
 4. Restore using a dedicated URI for the isolated target:
 
 ```bash
+set -eu
 : "${RESTORE_MONGODB_URI:?Set the isolated restore URI from the secret manager}"
 : "${BACKUP_AGE_IDENTITY_FILE:?Set the path to the separately protected age private identity}"
 : "${ENCRYPTED_BACKUP_FILE:?Set the path to the retrieved .age archive}"
 (cd "$(dirname "$ENCRYPTED_BACKUP_FILE")" && sha256sum -c "$(basename "$ENCRYPTED_BACKUP_FILE").sha256")
-set -eu
 : "${BACKUP_SOURCE_DB:?Set the exact approved source database name}"
 : "${RESTORE_TARGET_DB:?Set the new disposable devlog_restore_ database name}"
 : "${RESTORE_EXPECTED_HOST:?Set the independently verified isolated Atlas hostname}"
