@@ -117,11 +117,15 @@ const getContentReports = async (req, res, next) => {
 const updateContentReport = async (req, res, next) => {
   try {
     const { status } = req.body || {};
-    if (!['open', 'reviewing', 'resolved', 'dismissed'].includes(status)) {
+    if (typeof status !== 'string' || !['open', 'reviewing', 'resolved', 'dismissed'].includes(status)) {
       return res.status(400).json({ success: false, message: 'Invalid moderation status' });
     }
     if (!mongoose.isObjectIdOrHexString(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid report ID' });
-    const report = await ContentReport.findByIdAndUpdate(new mongoose.Types.ObjectId(req.params.id), { status }, { new: true, runValidators: true });
+    const report = await ContentReport.findOneAndUpdate(
+      { _id: { $eq: new mongoose.Types.ObjectId(req.params.id) } },
+      { $set: { status } },
+      { new: true, runValidators: true },
+    );
     if (!report) return res.status(404).json({ success: false, message: 'Report not found' });
     return successResponse(res, 200, 'Report status updated', report);
   } catch (error) { next(error); }
