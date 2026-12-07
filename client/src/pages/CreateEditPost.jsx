@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { PenSquare, Save, ArrowLeft, Globe, AlertCircle, Image, FileText } from 'lucide-react';
+import { PenSquare, Save, ArrowLeft, Globe, AlertCircle, Image, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { usePost, useCreatePost, useUpdatePost } from '../hooks/useBlogApi';
 import MarkdownEditor from '../components/MarkdownEditor';
 import AIWritingAssistant from '../components/AIWritingAssistant';
@@ -283,12 +283,7 @@ const CreateEditPost = () => {
             {errors.content && <p className="field-error"><AlertCircle size={12} />{errors.content.message}</p>}
           </div>
 
-          <div className="publishing-preview-toggle">
-            <button type="button" className={showPreview ? 'btn btn-primary btn-sm' : 'btn btn-secondary btn-sm'} onClick={() => setShowPreview((value) => !value)}>
-              <FileText size={15} /> {showPreview ? 'Hide full preview' : 'Preview article'}
-            </button>
-          </div>
-          {showPreview && <div className="article-live-preview">
+          {showPreview && <div id="article-full-preview" className="article-live-preview">
             <span className="preview-eyebrow">ARTICLE PREVIEW</span>
             {coverImage && <ArticleImage className="article-cover" src={coverImage} alt="Article cover preview" loading="eager" />}
             <h1>{title || 'Your article title'}</h1>
@@ -296,11 +291,18 @@ const CreateEditPost = () => {
             <MarkdownContent content={content} />
           </div>}
 
-          <div className="publishing-actions">
-            <button type="button" onClick={() => navigate(-1)} className="btn btn-secondary" disabled={isSaving}>Cancel</button>
-            <button type="submit" className="btn btn-primary" disabled={isSaving || !content.trim()}>
-              <Save size={16} />{isSaving ? 'Saving...' : isEditing ? 'Update article' : 'Publish article'}
+          <div className="editor-action-bar" role="group" aria-label="Article actions">
+            <button type="button" className="btn btn-secondary editor-action editor-preview-action" aria-expanded={showPreview} aria-controls={showPreview ? 'article-full-preview' : undefined} onClick={() => setShowPreview((value) => !value)}>
+              {showPreview ? <EyeOff size={17} aria-hidden="true" /> : <Eye size={17} aria-hidden="true" />}
+              <span>{showPreview ? 'Hide full preview' : 'Preview article'}</span>
             </button>
+            <div className="editor-action-group">
+              <button type="button" onClick={() => navigate(-1)} className="btn editor-action editor-cancel-action" disabled={isSaving}>Cancel</button>
+              <button type="submit" className="btn btn-primary editor-action editor-primary-action" disabled={isSaving || !content.trim()} aria-busy={isSaving}>
+                {isSaving ? <Loader2 className="editor-action-spinner" size={17} aria-hidden="true" /> : <Save size={17} aria-hidden="true" />}
+                <span>{isSaving ? 'Saving…' : isEditing ? 'Update article' : 'Publish article'}</span>
+              </button>
+            </div>
           </div>
         </form>
       </div>

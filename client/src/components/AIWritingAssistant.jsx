@@ -1,5 +1,5 @@
 import React, { useId, useRef, useState } from 'react';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, Loader2, ChevronDown, Plus, Copy, X, RefreshCw } from 'lucide-react';
 import apiClient from '../api/client';
 
 const actions = [
@@ -78,9 +78,12 @@ export default function AIWritingAssistant({ content = '', onChange, disabled = 
       <div className="ai-writing-controls">
         <div className="ai-writing-field">
           <label className="form-label" htmlFor={id + '-action'}>Writing action</label>
+          <div className="ai-writing-select">
           <select id={id + '-action'} className="form-input" value={action} disabled={busy || disabled} onChange={(event) => { setAction(event.target.value); setResult(null); setError(''); setNotice(''); }}>
             {actions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
+          <ChevronDown size={16} aria-hidden="true" />
+          </div>
         </div>
         {action === 'translate' && <div className="ai-writing-field">
           <label className="form-label" htmlFor={id + '-language'}>Target language</label>
@@ -90,7 +93,10 @@ export default function AIWritingAssistant({ content = '', onChange, disabled = 
           <label className="form-label" htmlFor={id + '-prompt'}>What would you like to write about?</label>
           <textarea id={id + '-prompt'} className="form-textarea" rows={3} maxLength={4000} value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="e.g. Explain React performance optimization with examples" disabled={busy || disabled} />
         </div>}
-        <button type="button" className="btn btn-primary btn-sm" onClick={generate} disabled={busy || disabled || !valid}>{busy ? 'Generating…' : 'Generate suggestion'}</button>
+        <button type="button" className="btn editor-action ai-generate-action" onClick={generate} disabled={busy || disabled || !valid} aria-busy={busy}>
+          {busy ? <Loader2 size={17} className="editor-action-spinner" aria-hidden="true" /> : <Sparkles size={17} aria-hidden="true" />}
+          <span>{busy ? 'Generating…' : 'Generate suggestion'}</span>
+        </button>
       </div>
       <p className="field-hint">{action === 'generate' ? 'Enter a writing brief of 10–4,000 characters. Your existing article is not sent for this action.' : 'Requires 10–20,000 characters of article content.'} Text used for generation is sent to the configured AI provider.</p>
       {busy && <p role="status" className="field-hint">Generating your suggestion…</p>}
@@ -101,10 +107,10 @@ export default function AIWritingAssistant({ content = '', onChange, disabled = 
         <textarea id={id + '-result'} className="form-textarea" rows={8} value={result.output} readOnly />
         {stale && <p role="status" className="field-hint">The article changed while this suggestion was being prepared. You can append it, or generate again before replacing content.</p>}
         <div className="ai-writing-actions">
-          {result.action !== 'titles' && <button type="button" className="btn btn-primary btn-sm" disabled={disabled || appended.length > 200000} onClick={() => apply(appended)}>Add to article</button>}
-          {replaceAllowed && Boolean(content.trim()) && <button type="button" className="btn btn-secondary btn-sm" disabled={disabled || stale || result.output.length > 200000} onClick={() => apply(result.output)}>Replace article content</button>}
-          <button type="button" className="btn btn-secondary btn-sm" onClick={copy}>Copy suggestion</button>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setResult(null); setNotice(''); setError(''); }}>Discard</button>
+          {result.action !== 'titles' && <button type="button" className="btn btn-primary editor-action" disabled={disabled || appended.length > 200000} onClick={() => apply(appended)}><Plus size={16} aria-hidden="true" /> Add to article</button>}
+          {replaceAllowed && Boolean(content.trim()) && <button type="button" className="btn btn-secondary editor-action" disabled={disabled || stale || result.output.length > 200000} onClick={() => apply(result.output)}><RefreshCw size={16} aria-hidden="true" /> Replace article content</button>}
+          <button type="button" className="btn btn-secondary editor-action" onClick={copy}><Copy size={16} aria-hidden="true" /> Copy suggestion</button>
+          <button type="button" className="btn editor-action editor-cancel-action" onClick={() => { setResult(null); setNotice(''); setError(''); }}><X size={16} aria-hidden="true" /> Discard</button>
         </div>
         {result.action !== 'titles' && appended.length > 200000 && <p className="form-error">Adding this suggestion would exceed the article's 200,000 character limit.</p>}
       </div>}
