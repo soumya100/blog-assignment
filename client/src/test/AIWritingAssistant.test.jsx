@@ -58,6 +58,23 @@ describe('Shared AI writing assistant', () => {
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 
+  test('generation is a non-submit action and exposes its pending state', async () => {
+    let resolveRequest;
+    apiClient.post.mockImplementationOnce(() => new Promise((resolve) => { resolveRequest = resolve; }));
+    const submit = vi.fn((event) => event.preventDefault());
+    render(<form onSubmit={submit}><AIWritingAssistant content="Existing article text." onChange={vi.fn()} /></form>);
+    const button = screen.getByRole('button', { name: 'Generate suggestion' });
+    expect(button).toHaveAttribute('type', 'button');
+    fireEvent.click(button);
+    const pendingButton = screen.getByRole('button', { name: 'Generating…' });
+    expect(pendingButton).toBeDisabled();
+    expect(pendingButton).toHaveAttribute('aria-busy', 'true');
+    expect(submit).not.toHaveBeenCalled();
+    resolveRequest({ data: { output: 'Generated article section' } });
+    await screen.findByDisplayValue('Generated article section');
+    expect(screen.getByRole('button', { name: 'Generate suggestion' })).toBeEnabled();
+  });
+
   test('title suggestions cannot accidentally be appended as article content', async () => {
     render(<AIWritingAssistant content="Existing article text." onChange={vi.fn()} />);
     fireEvent.change(screen.getByLabelText('Writing action'), { target: { value: 'titles' } });

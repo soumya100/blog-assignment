@@ -1,7 +1,7 @@
 import ArticleImage from '../components/ArticleImage';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Save, Send, FileText } from 'lucide-react';
+import { ArrowLeft, Save, Send, FileText, Loader2 } from 'lucide-react';
 import { useCreateDraft, useDraft, usePublishDraft, useUpdateDraft } from '../hooks/useBlogApi';
 import MarkdownEditor from '../components/MarkdownEditor';
 import AIWritingAssistant from '../components/AIWritingAssistant';
@@ -220,9 +220,15 @@ const DraftEditor = () => {
           <label className="form-label" htmlFor="draft-content">Article content</label>
           <MarkdownEditor value={content} onChange={(value) => { setContent(value); setSaveError(''); }} error={Boolean(saveError)} />
         </div>
-        <footer style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap', marginTop: '1.5rem' }}>
-          <button type="button" className="btn btn-secondary" onClick={handleSave} disabled={busy}><Save size={16} /> {busy ? 'Saving...' : 'Save draft'}</button>
-          {isDraftOwner && <button type="button" className="btn btn-primary" onClick={handlePublish} disabled={busy || title.trim().length < 3 || content.trim().length < 10}><Send size={16} /> {publishDraft.isPending ? 'Publishing...' : 'Publish article'}</button>}
+        <footer className="editor-action-bar" aria-label="Draft actions">
+          <button type="button" className="btn btn-secondary editor-action" onClick={handleSave} disabled={busy} aria-busy={createDraft.isPending || updateDraft.isPending}>
+            {createDraft.isPending || updateDraft.isPending ? <Loader2 size={17} className="editor-action-spinner" aria-hidden="true" /> : <Save size={17} aria-hidden="true" />}
+            <span>{createDraft.isPending || updateDraft.isPending ? 'Saving…' : 'Save draft'}</span>
+          </button>
+          {isDraftOwner && <button type="button" className="btn btn-primary editor-action editor-primary-action" onClick={handlePublish} disabled={busy || title.trim().length < 3 || content.trim().length < 10} aria-busy={publishDraft.isPending}>
+            {publishDraft.isPending ? <Loader2 size={17} className="editor-action-spinner" aria-hidden="true" /> : <Send size={17} aria-hidden="true" />}
+            <span>{publishDraft.isPending ? 'Publishing…' : 'Publish article'}</span>
+          </button>}
         </footer>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: '0.75rem' }}>Publishing requires a title of at least 3 characters and content of at least 10 characters. Saving a draft has no minimum content requirement.</p>
       </section>
