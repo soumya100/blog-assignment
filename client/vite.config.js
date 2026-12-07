@@ -1,12 +1,41 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const productionOrigin = 'https://devlog-client-rq1y.onrender.com';
+const indexableBuild = process.env.RENDER_EXTERNAL_URL === productionOrigin ||
+  process.env.RENDER_EXTERNAL_URL === productionOrigin + '/';
+
+// Render supplies its external URL at build time. All other deployments fail closed.
+function crawlerPolicy() {
+  let config;
+  return {
+    name: 'devlog-crawler-policy',
+    configResolved(resolved) { config = resolved; },
+    transformIndexHtml(html) {
+      return indexableBuild ? html : html.replace(
+        'content="index, follow, max-image-preview:large"',
+        'content="noindex, nofollow"'
+      );
+    },
+    closeBundle() {
+      if (config.command !== 'build' || indexableBuild) return;
+      writeFileSync(resolve(config.root, config.build.outDir, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
+    },
+  };
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), crawlerPolicy()],
   server: {
     port: 5173,
     host: true,
     proxy: {
+      '/sitemap.xml': {
+        target: 'http://localhost:5000',
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://localhost:5000',
         changeOrigin: true,

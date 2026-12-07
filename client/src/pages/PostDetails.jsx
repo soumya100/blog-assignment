@@ -413,6 +413,7 @@ const PostDetails = () => {
   if (postLoading) {
     return (
       <div className="container-narrow" style={{ paddingTop: '4rem' }}>
+        <SEO title="Loading article" noIndex />
         <div className="skeleton" style={{ width: '30%', height: '1.5rem', marginBottom: '1.5rem' }}></div>
         <div className="skeleton" style={{ width: '90%', height: '3rem', marginBottom: '1rem' }}></div>
         <div className="skeleton" style={{ width: '100%', height: '12rem', marginBottom: '2rem' }}></div>
@@ -423,6 +424,7 @@ const PostDetails = () => {
   if (postError) {
     return (
       <div className="container-narrow page-error-state" role="alert" style={{ paddingTop: '5rem', textAlign: 'center' }}>
+        <SEO title="Article unavailable" noIndex />
         <h2>We couldn’t load this article</h2>
         <p style={{ color: 'var(--text-secondary)', margin: '1rem 0 2rem' }}>Check your connection and try again.</p>
         <button type="button" className="btn btn-primary" onClick={() => retryPost()}>Try again</button>
@@ -434,6 +436,7 @@ const PostDetails = () => {
   if (!post) {
     return (
       <div className="container-narrow" style={{ paddingTop: '5rem', textAlign: 'center' }}>
+        <SEO title="Article not found" noIndex />
         <h2>Post Not Found</h2>
         <p style={{ color: 'var(--text-secondary)', margin: '1rem 0 2rem 0' }}>
           The requested article may have been deleted or moved.
@@ -457,10 +460,11 @@ const PostDetails = () => {
         title={post.seoTitle || post.title}
         description={post.seoDescription || (post.content ? post.content.replace(/[#*`_~\[\]]/g, '').slice(0, 160).trim() + '...' : 'Technical article on DevLog')}
         canonicalUrl={post.canonicalUrl}
-        noIndex={post.noIndex}
+        canonicalPath={'/posts/' + encodeURIComponent(post.slug || post._id)}
+        noIndex={post.noIndex || post.isDeleted || post.status !== 'published'}
         type="article"
-        image={post.coverImage || '/favicon.svg'}
-        keywords={post.tags?.join(', ') || 'software engineering, DevLog'}
+        image={post.coverImage || '/social-card.png'}
+        article={{ title: post.title, publishedAt: post.publishedAt || post.createdAt, updatedAt: post.updatedAt, author: post.author?.username }}
       />
       {/* Back button */}
       <Link

@@ -1,6 +1,7 @@
 const Post = require('../models/Post');
 const env = require('../config/env');
 const { htmlToText } = require('../utils/htmlToText');
+const { getSiteOrigin } = require('./sitemapController');
 
 const escapeXml = (value = '') => String(value)
   .replace(/&/g, '&amp;')
@@ -13,15 +14,15 @@ const cdata = (value = '') => String(value).replace(/]]>/g, ']]]]><![CDATA[>');
 
 const getFeed = async (req, res, next) => {
   try {
+    if (env.STAGING_MODE) return res.status(404).set('X-Robots-Tag', 'noindex').type('text/plain').send('Feed unavailable on staging');
     const posts = await Post.find({ isDeleted: false, status: 'published', noIndex: { $ne: true } })
       .sort({ publishedAt: -1, createdAt: -1 })
       .limit(50)
       .populate('author', 'username')
-      .select('title slug content excerpt seoDescription author createdAt updatedAt')
+      .select('title slug content excerpt seoDescription author createdAt updatedAt publishedAt')
       .lean();
 
-    const baseUrl = (env.CLIENT_URL || '').split(',')[0].trim().replace(/\/$/, '');
-    const origin = baseUrl || `${req.protocol}://${req.get('host')}`;
+    const origin = getSiteOrigin();
     const items = posts.map((post) => {
       const link = `${origin}/posts/${encodeURIComponent(post.slug)}`;
       const description = post.seoDescription || post.excerpt || htmlToText(post.content).slice(0, 500);

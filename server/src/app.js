@@ -130,6 +130,13 @@ app.use(sanitizeInput);
 // General rate limiter on all API endpoints
 app.use('/api', apiLimiter);
 
+// Public discovery metadata; keep JSON API responses out of search results.
+app.get('/sitemap.xml', apiLimiter, require('./controllers/sitemapController').getSitemap);
+app.use('/api', (req, res, next) => {
+  if (!/^(?:\/v1)?\/(?:sitemap|rss)\.xml\/?$/.test(req.path)) res.set('X-Robots-Tag', 'noindex');
+  next();
+});
+
 // Versioned API Routes (and /api compatibility alias for provider callbacks)
 app.use('/api/v1', routes);
 app.use('/api', routes);
