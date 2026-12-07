@@ -52,6 +52,15 @@ services:
         source: /sitemap.xml
         destination: https://blog-assignment-ds1d.onrender.com/api/v1/sitemap.xml
       - type: rewrite
+        source: /posts/new
+        destination: /index.html
+      - type: rewrite
+        source: /posts/:id
+        destination: https://blog-assignment-ds1d.onrender.com/render/articles/:id
+      - type: rewrite
+        source: /social/:id
+        destination: https://blog-assignment-ds1d.onrender.com/render/social/:id
+      - type: rewrite
         source: /*
         destination: /index.html
     # Static sites do not run Express/Helmet. Set response headers at the CDN.

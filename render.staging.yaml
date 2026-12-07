@@ -59,6 +59,15 @@ services:
         source: /api/*
         destination: https://devlog-staging-api-c6u8-c6u8.onrender.com/api/*
       - type: rewrite
+        source: /posts/new
+        destination: /index.html
+      - type: rewrite
+        source: /posts/:id
+        destination: https://devlog-staging-api-c6u8-c6u8.onrender.com/render/articles/:id
+      - type: rewrite
+        source: /social/:id
+        destination: https://devlog-staging-api-c6u8-c6u8.onrender.com/render/social/:id
+      - type: rewrite
         source: /*
         destination: /index.html
     headers:

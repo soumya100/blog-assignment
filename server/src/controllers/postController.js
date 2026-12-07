@@ -98,7 +98,7 @@ const exportMyPosts = async (req, res, next) => {
   try {
     const posts = await require('../models/Post').find({ author: req.user._id, isDeleted: false, status: 'published' })
       .sort({ createdAt: -1 })
-      .select('title content excerpt tags coverImage seoTitle seoDescription canonicalUrl noIndex createdAt updatedAt')
+      .select('title slug content excerpt tags coverImage seoTitle seoDescription canonicalUrl noIndex status isDeleted createdAt updatedAt')
       .lean();
     res.set('Content-Type', 'application/json; charset=utf-8');
     res.set('Content-Disposition', 'attachment; filename="devlog-articles-export.json"');

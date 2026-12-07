@@ -14,6 +14,11 @@ function crawlerPolicy() {
     name: 'devlog-crawler-policy',
     configResolved(resolved) { config = resolved; },
     transformIndexHtml(html) {
+      const token = (process.env.GOOGLE_SITE_VERIFICATION || '').trim();
+      if (indexableBuild && token) {
+        if (!/^[A-Za-z0-9_-]{10,256}$/.test(token)) throw new Error('Invalid GOOGLE_SITE_VERIFICATION token');
+        return html.replace('</head>', () => '<meta name="google-site-verification" content="' + token + '" />\n</head>');
+      }
       return indexableBuild ? html : html.replace(
         'content="index, follow, max-image-preview:large"',
         'content="noindex, nofollow"'

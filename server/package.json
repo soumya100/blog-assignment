@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "test:security": "vitest run tests/security",
     "test:email": "node src/scripts/testEmail.js",
-    "admin:provision": "node src/scripts/provisionAdmin.js"
+    "admin:provision": "node src/scripts/provisionAdmin.js",
+    "prerender:articles": "node src/scripts/prerenderArticles.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

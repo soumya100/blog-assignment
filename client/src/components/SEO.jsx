@@ -32,7 +32,8 @@ export default function SEO({
     const indexable = window.location.origin === SITE_ORIGIN && isPublicSeoPath(location.pathname) &&
       !noIndex && !(location.pathname === '/' && location.search);
     const canonical = safeSeoUrl(canonicalUrl) || safeSeoUrl(canonicalPath || location.pathname);
-    const socialImage = safeSeoUrl(image) || SITE_ORIGIN + '/social-card.png';
+    const imageOrigin = window.location.origin;
+    const socialImage = safeSeoUrl(image, imageOrigin) || imageOrigin + '/social-card.png';
     const setMeta = (name, content, property = false) => {
       const attr = property ? 'property' : 'name';
       let element = document.querySelector('meta[' + attr + '="' + name + '"]');
@@ -53,6 +54,10 @@ export default function SEO({
     setMeta('og:url', canonical, true);
     setMeta('og:image', socialImage, true);
     setMeta('og:image:alt', title || 'DevLog', true);
+    for (const [name, value] of [['og:image:width','1200'], ['og:image:height','630']]) {
+      if (socialImage.startsWith(imageOrigin + '/social/') || socialImage === imageOrigin + '/social-card.png') setMeta(name, value, true);
+      else document.querySelector('meta[property="' + name + '"]')?.remove();
+    }
     setMeta('twitter:card', 'summary_large_image');
     setMeta('twitter:title', fullTitle);
     setMeta('twitter:description', description);
