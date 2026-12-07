@@ -7,10 +7,12 @@ services:
     runtime: node
     plan: free
     rootDir: server
-    buildCommand: npm install
+    buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/v1/health
     envVars:
+      - key: NODE_VERSION
+        value: 22.22.2
       - key: NODE_ENV
         value: production
       - key: PORT
@@ -46,7 +48,7 @@ services:
     name: devlog-staging-client-c6u8
     runtime: static
     rootDir: client
-    buildCommand: npm install && npm run build
+    buildCommand: npm ci && npm run build
     staticPublishPath: dist
     routes:
       # This target is staging-only. If Render assigns a different API hostname,
@@ -59,8 +61,8 @@ services:
         destination: /index.html
     envVars:
       - key: NODE_VERSION
-        value: 20
+        value: 22.22.2
       - key: VITE_API_URL
         value: /api/v1
       - key: VITE_SOCKET_URL
-        value: https://devlog-staging-api.onrender.com
+        value: https://devlog-staging-api-c6u8-c6u8.onrender.com

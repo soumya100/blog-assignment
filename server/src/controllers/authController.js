@@ -34,24 +34,26 @@ const resolveClientUrl = (req, explicitClientUrl = null) => {
  * Dynamically resolve provider OAuth callback URL
  * Prevents accidental localhost callback in production / Render deployment
  */
-const resolveCallbackUrl = (provider, req = null) => {
+const resolveCallbackUrl = (provider) => {
   const configured = provider === 'google' ? env.GOOGLE_CALLBACK_URL : env.FACEBOOK_CALLBACK_URL;
   const isProd = env.NODE_ENV === 'production' || process.env.RENDER === 'true';
+  const callbackPath = '/api/v1/auth/' + provider + '/callback';
+  const allowedProtocol = url => url.protocol === 'https:' || (!isProd && url.protocol === 'http:');
 
-  if (configured && (!isProd || !configured.includes('localhost'))) {
-    return configured;
+  if (configured) {
+    const url = new URL(configured);
+    if (allowedProtocol(url) && !url.username && !url.password && !url.hash && !url.search &&
+        [callbackPath, '/api/auth/' + provider + '/callback'].includes(url.pathname)) return url.href;
+    throw new Error('Invalid configured OAuth callback URL');
   }
 
-  // Auto-detect production backend host from Render or request headers
-  const backendBase =
-    env.BACKEND_URL ||
-    process.env.RENDER_EXTERNAL_URL ||
-    (req
-      ? `${req.secure || req.headers?.['x-forwarded-proto'] === 'https' ? 'https' : req.protocol}://${req.get('host')}`
-      : '') ||
-    'http://localhost:5000';
-
-  return `${backendBase.replace(/\/$/, '')}/api/v1/auth/${provider}/callback`;
+  // Never derive a production callback destination from request Host headers.
+  const backendBase = env.BACKEND_URL || process.env.RENDER_EXTERNAL_URL ||
+    (!isProd ? 'http://localhost:5000' : '');
+  if (!backendBase) throw new Error('OAuth backend URL must be configured in production');
+  const url = new URL(backendBase);
+  if (!allowedProtocol(url) || url.username || url.password) throw new Error('Invalid OAuth backend URL');
+  return new URL(callbackPath, url.origin).href;
 };
 
 /**
@@ -351,7 +353,7 @@ const googleAuth = (req, res) => {
     return res.redirect(`${targetClientUrl}/login?notice=OAUTH_SETUP_REQUIRED&provider=google`);
   }
 
-  const callbackUrl = resolveCallbackUrl('google', req);
+  const callbackUrl = resolveCallbackUrl('google');
   const state = generateOAuthState(targetClientUrl, callbackUrl);
 
   res.cookie('oauth_state', state, {
@@ -400,7 +402,7 @@ const googleCallback = async (req, res, next) => {
       return res.redirect(`${targetClientUrl}/oauth/callback?error=INVALID_OAUTH_STATE`);
     }
 
-    const callbackUrl = stateVerification.callbackUrl || resolveCallbackUrl('google', req);
+    const callbackUrl = stateVerification.callbackUrl || resolveCallbackUrl('google');
 
 
     const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
@@ -474,7 +476,7 @@ const facebookAuth = (req, res) => {
     return res.redirect(`${targetClientUrl}/login?notice=OAUTH_SETUP_REQUIRED&provider=facebook`);
   }
 
-  const callbackUrl = resolveCallbackUrl('facebook', req);
+  const callbackUrl = resolveCallbackUrl('facebook');
   const state = generateOAuthState(targetClientUrl, callbackUrl);
 
   res.cookie('oauth_facebook_state', state, {
@@ -521,7 +523,7 @@ const facebookCallback = async (req, res, next) => {
       return res.redirect(`${targetClientUrl}/oauth/callback?error=INVALID_OAUTH_STATE`);
     }
 
-    const callbackUrl = stateVerification.callbackUrl || resolveCallbackUrl('facebook', req);
+    const callbackUrl = stateVerification.callbackUrl || resolveCallbackUrl('facebook');
 
     // Check if this exact code was already processed in the last 60s
 

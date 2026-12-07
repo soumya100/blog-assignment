@@ -41,4 +41,27 @@ describe('staging MongoDB target isolation', () => {
       expectedHost
     )).toThrow(/Staging MongoDB target mismatch/);
   });
+  it('rejects a production database path even when a staging query override is supplied', () => {
+    expect(() => validateStagingMongoTarget(
+      `mongodb+srv://${expectedHost}/devlog?dbName=${expectedDatabase}`,
+      expectedDatabase,
+      expectedHost
+    )).toThrow(/Staging MongoDB target mismatch/);
+  });
+
+  it('rejects duplicate and case-variant database overrides', () => {
+    expect(() => validateStagingMongoTarget(
+      `${stagingUri}&dbName=${expectedDatabase}&DBNAME=devlog`,
+      expectedDatabase,
+      expectedHost
+    )).toThrow(/Staging MongoDB target mismatch/);
+  });
+
+  it('rejects non-MongoDB schemes', () => {
+    expect(() => validateStagingMongoTarget(
+      `https://${expectedHost}/${expectedDatabase}`,
+      expectedDatabase,
+      expectedHost
+    )).toThrow(/Staging MongoDB target mismatch/);
+  });
 });

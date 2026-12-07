@@ -10,10 +10,12 @@ services:
     runtime: node
     plan: free
     rootDir: server
-    buildCommand: npm install
+    buildCommand: npm ci
     startCommand: node src/server.js
     healthCheckPath: /api/v1/health
     envVars:
+      - key: NODE_VERSION
+        value: 22.22.2
       - key: NODE_ENV
         value: production
       - key: PORT
@@ -39,7 +41,7 @@ services:
     name: devlog-client
     runtime: static
     rootDir: client
-    buildCommand: npm install && npm run build
+    buildCommand: npm ci && npm run build
     staticPublishPath: dist
     routes:
       # Reverse proxy /api calls to backend to make cookies first-party.
@@ -76,6 +78,6 @@ services:
         value: "no-cache, must-revalidate"
     envVars:
       - key: NODE_VERSION
-        value: 20
+        value: 22.22.2
       # VITE_API_URL: /api/v1 (same-origin; uses the /api proxy above)
       # VITE_SOCKET_URL: https://blog-assignment-ds1d.onrender.com
