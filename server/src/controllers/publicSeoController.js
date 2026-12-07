@@ -6,7 +6,8 @@ const { renderArticle, snapshotKey } = require('../services/articleRenderer');
 const { renderSocialPng } = require('../services/socialPreview');
 const PROD = 'https://devlog-client-rq1y.onrender.com';
 const STAGING = 'https://devlog-staging-client-c6u8-c6u8.onrender.com';
-const shells = new Map();
+const { createShellCache } = require('../services/shellCache');
+const shells = createShellCache();
 const snapshots = new Map();
 const cards = new Map();
 
@@ -19,9 +20,7 @@ async function getShell(origin) {
   // Only fixed, owned frontend origins are contacted. No request URLs, cookies,
   // authorization headers or redirects are forwarded to this internal fetch.
   if (origin !== (env.STAGING_MODE ? STAGING : PROD)) throw new Error('Unapproved article frontend');
-  const existing = shells.get(origin);
-  if (existing && Date.now() - existing.time < 30000) return existing.promise;
-  const promise = (async () => {
+  return shells.get(origin, async () => {
     const url = origin === PROD ? PROD + '/index.html' : STAGING + '/index.html';
     const response = await fetch(url, { redirect: 'error', signal: AbortSignal.timeout(5000), headers: { Accept: 'text/html' } });
     if (!response.ok || !response.headers.get('content-type')?.includes('text/html')) throw new Error('Frontend shell unavailable');
@@ -39,9 +38,7 @@ async function getShell(origin) {
     const html=Buffer.concat(chunks).toString('utf8');
     if (!html.includes('<div id="root"></div>') || !html.includes('</head>') || !html.includes('/assets/')) throw new Error('Invalid frontend shell');
     return html;
-  })();
-  shells.set(origin,{time:Date.now(),promise});
-  try { return await promise; } catch (error) { if(shells.get(origin)?.promise===promise)shells.delete(origin); throw error; }
+  });
 }
 async function findPublicArticle(identifier) {
   if (typeof identifier !== 'string' || identifier.length > 220 || !/^[a-zA-Z0-9_-]+$/.test(identifier)) return null;
