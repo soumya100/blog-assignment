@@ -96,4 +96,28 @@ describe('Reader engagement, community, mentions and moderation', () => {
     expect(updated.statusCode).toBe(200);
     expect(updated.body.data.status).toBe('resolved');
   });
+  test('report target must be a scalar ID and a supported content type', async () => {
+    for (const payload of [
+      { targetType: 'post', targetId: { $ne: null }, reason: 'spam' },
+      { targetType: ['post'], targetId: String(post._id), reason: 'spam' },
+      { targetType: 'post', targetId: 'invalid-id', reason: 'spam' },
+    ]) {
+      const response = await request(app).post('/api/v1/community/reports')
+        .set('Authorization', 'Bearer ' + readerToken).send(payload);
+      expect(response.statusCode).toBe(400);
+    }
+    expect(await ContentReport.countDocuments()).toBe(0);
+  });
+
+  test('repeated reports retain a single report for the same user and target', async () => {
+    const payload = { targetType: 'post', targetId: String(post._id), reason: 'spam' };
+    const first = await request(app).post('/api/v1/community/reports')
+      .set('Authorization', 'Bearer ' + readerToken).send(payload);
+    const second = await request(app).post('/api/v1/community/reports')
+      .set('Authorization', 'Bearer ' + readerToken).send(payload);
+    expect(first.statusCode).toBe(201);
+    expect(second.statusCode).toBe(201);
+    expect(second.body.data.id).toBe(first.body.data.id);
+    expect(await ContentReport.countDocuments({ reporter: reader._id, target: post._id })).toBe(1);
+  });
 });
