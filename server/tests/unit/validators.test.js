@@ -1,4 +1,4 @@
-const { registerSchema, loginSchema, updateProfileSchema } = require('../../src/validators/authValidator');
+const { registerSchema, updateProfileSchema } = require('../../src/validators/authValidator');
 const { createPostSchema, updatePostSchema } = require('../../src/validators/postValidator');
 const { createCommentSchema } = require('../../src/validators/commentValidator');
 
@@ -56,6 +56,7 @@ describe('Zod Validation Schemas Unit Tests', () => {
     test('rejects empty comment', () => {
       const empty = { content: '   ' };
       expect(createCommentSchema.safeParse({ content: '' }).success).toBe(false);
+      expect(createCommentSchema.safeParse(empty).success).toBe(false);
     });
 
     test('accepts valid comment', () => {

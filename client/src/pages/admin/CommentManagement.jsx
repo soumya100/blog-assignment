@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import Pagination from '../../components/Pagination';
 import ConfirmModal from '../../components/ConfirmModal';
-import { Trash2, MessageSquare, ExternalLink } from 'lucide-react';
+import { Trash2, ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAdminComments, useDeleteComment } from '../../hooks/useBlogApi';
 

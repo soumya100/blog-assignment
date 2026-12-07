@@ -18,11 +18,11 @@ import {
   Eye,
   EyeOff,
   AlertCircle,
-  ArrowRight,
   Shield,
   Radio,
   BookOpen,
   LogIn
+,
 } from 'lucide-react';
 
 const registerSchema = z
@@ -70,7 +70,6 @@ const Register = () => {
   });
 
   const password = watch('password', '');
-  const confirmPassword = watch('confirmPassword', '');
 
   // Live password rules validation
   const rules = {
@@ -81,7 +80,6 @@ const Register = () => {
     special: /[^a-zA-Z0-9]/.test(password),
   };
   const passedCount = Object.values(rules).filter(Boolean).length;
-  const isPasswordValid = passedCount === 5;
 
   // Dynamic strength score
   const getStrengthMeta = () => {

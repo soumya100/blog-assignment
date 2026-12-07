@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import Pagination from '../../components/Pagination';
-import { Activity, Shield } from 'lucide-react';
 import { useAdminActivity } from '../../hooks/useBlogApi';
 
 const ActivityLogs = () => {

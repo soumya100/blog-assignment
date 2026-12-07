@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Link } from 'react-router-dom';
-import { User, Shield, Mail, Calendar, Edit3, Trash2, BookOpen, Camera, Plus } from 'lucide-react';
+import { User, Mail, Calendar, Edit3, Trash2, BookOpen, Camera, Plus } from 'lucide-react';
 import ConfirmModal from '../components/ConfirmModal';
 import EditProfileModal from '../components/EditProfileModal';
 import { usePosts, useDeletePost, useUpdateProfile, useDrafts } from '../hooks/useBlogApi';

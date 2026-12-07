@@ -9,7 +9,6 @@
  */
 
 const env = require('../config/env');
-const logger = require('../utils/logger');
 const { getTransporter, sendPasswordRecoveryEmail, verifyEmailTransport, maskEmail } = require('../utils/emailService');
 
 const runDiagnostics = async () => {
@@ -51,7 +50,7 @@ const runDiagnostics = async () => {
 
   console.log('2. Testing Transport Connection & Handshake:');
   try {
-    const transporter = await getTransporter();
+    await getTransporter();
     console.log('   Transporter initialized successfully.');
 
     await verifyEmailTransport();

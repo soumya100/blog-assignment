@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Upload, Check, RotateCcw, Sparkles, User, AlertCircle } from 'lucide-react';
-import { toast } from 'react-toastify';
+import { X, Upload, Check, RotateCcw, Sparkles, AlertCircle } from 'lucide-react';
 import { PRESET_AVATARS, compressImageFile } from '../constants/avatars';
 import { extractErrorMessage } from '../hooks/useApi';
 import apiClient from '../api/client';
@@ -135,7 +134,6 @@ export default function EditProfileModal({
   // Determine current avatar type for badge
   const isDefaultAvatar = !avatar;
   const isCustomUploaded = avatar && avatar.startsWith('data:image');
-  const isPresetAvatar = avatar && !avatar.startsWith('data:image');
 
   if (!isOpen) return null;
 

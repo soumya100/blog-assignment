@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PostCardSkeleton } from '../components/SkeletonLoader';
 import Pagination from '../components/Pagination';
-import { Search, Tag, MessageSquare, Clock, User as UserIcon, Sparkles } from 'lucide-react';
+import { Search, Tag, MessageSquare, Clock, Sparkles } from 'lucide-react';
 import { usePosts } from '../hooks/useBlogApi';
 import SEO from '../components/SEO';
 
