@@ -130,6 +130,11 @@ app.use(sanitizeInput);
 // General rate limiter on all API endpoints
 app.use('/api', apiLimiter);
 
+// Anonymous server-rendered article pages and social cards. Separate from JSON API.
+const publicSeo = require('./controllers/publicSeoController');
+app.get('/render/articles/:id', apiLimiter, publicSeo.article);
+app.get('/render/social/:id', apiLimiter, publicSeo.social);
+
 // Public discovery metadata; keep JSON API responses out of search results.
 app.get('/sitemap.xml', apiLimiter, require('./controllers/sitemapController').getSitemap);
 app.use('/api', (req, res, next) => {

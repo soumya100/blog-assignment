@@ -53,6 +53,10 @@ export default function SEO({
     setMeta('og:url', canonical, true);
     setMeta('og:image', socialImage, true);
     setMeta('og:image:alt', title || 'DevLog', true);
+    for (const [name, value] of [['og:image:width','1200'], ['og:image:height','630']]) {
+      if (socialImage.startsWith(SITE_ORIGIN + '/social/') || socialImage === SITE_ORIGIN + '/social-card.png') setMeta(name, value, true);
+      else document.querySelector('meta[property="' + name + '"]')?.remove();
+    }
     setMeta('twitter:card', 'summary_large_image');
     setMeta('twitter:title', fullTitle);
     setMeta('twitter:description', description);

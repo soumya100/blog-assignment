@@ -413,7 +413,7 @@ const PostDetails = () => {
   if (postLoading) {
     return (
       <div className="container-narrow" style={{ paddingTop: '4rem' }}>
-        <SEO title="Loading article" noIndex />
+        {/* Do not emit a transient noindex while a public article is loading. */}
         <div className="skeleton" style={{ width: '30%', height: '1.5rem', marginBottom: '1.5rem' }}></div>
         <div className="skeleton" style={{ width: '90%', height: '3rem', marginBottom: '1rem' }}></div>
         <div className="skeleton" style={{ width: '100%', height: '12rem', marginBottom: '2rem' }}></div>
@@ -463,7 +463,7 @@ const PostDetails = () => {
         canonicalPath={'/posts/' + encodeURIComponent(post.slug || post._id)}
         noIndex={post.noIndex || post.isDeleted || post.status !== 'published'}
         type="article"
-        image={post.coverImage || '/social-card.png'}
+        image={'/social/' + encodeURIComponent(post._id)}
         article={{ title: post.title, publishedAt: post.publishedAt || post.createdAt, updatedAt: post.updatedAt, author: post.author?.username }}
       />
       {/* Back button */}
