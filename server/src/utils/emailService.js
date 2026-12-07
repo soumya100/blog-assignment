@@ -42,11 +42,6 @@ const getTransporter = async () => {
 
   if (emailUser && emailPass) {
     const cleanPass = emailPass.replace(/\s+/g, ''); // Strip spaces from Google App Passwords
-    const isGmail =
-      emailUser.toLowerCase().includes('@gmail.com') ||
-      (env.SMTP_HOST && env.SMTP_HOST.toLowerCase().includes('gmail.com')) ||
-      env.SMTP_SERVICE === 'gmail';
-
     // 1. Explicit SMTP Host Configuration (e.g. smtp.gmail.com with custom port/secure settings)
     if (env.SMTP_HOST) {
       const port = env.SMTP_PORT || (env.SMTP_SECURE ? 465 : 587);
@@ -67,6 +62,12 @@ const getTransporter = async () => {
       });
       return cachedTransporter;
     }
+
+    // Explicit hosts are handled above. Only an exact mailbox domain or an
+    // explicit service selection can enable the built-in Gmail transport.
+    const [localPart, domain, ...extraParts] = emailUser.toLowerCase().split('@');
+    const isGmail = env.SMTP_SERVICE === 'gmail' ||
+      (Boolean(localPart) && domain === 'gmail.com' && extraParts.length === 0);
 
     // 2. Built-in Gmail Service Transport (defaulting to port 465 / SSL)
     if (isGmail) {
