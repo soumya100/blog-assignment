@@ -98,7 +98,11 @@ const getContentReports = async (req, res, next) => {
   try {
     const page = Math.max(1, Number.parseInt(req.query.page || '1', 10));
     const limit = Math.min(50, Math.max(1, Number.parseInt(req.query.limit || '20', 10)));
-    const filter = req.query.status ? { status: req.query.status } : {};
+    const { status } = req.query;
+    if (status && !['open', 'reviewing', 'resolved', 'dismissed'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid moderation status' });
+    }
+    const filter = status ? { status } : {};
     const [items, total] = await Promise.all([
       ContentReport.find(filter).sort({ createdAt: -1 }).skip((page - 1) * limit).limit(limit)
         .populate('reporter', 'username email')
