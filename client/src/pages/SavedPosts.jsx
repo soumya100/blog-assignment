@@ -1,3 +1,4 @@
+import { ProfileLink } from '../components/PublicIdentity';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Bookmark, BookOpen, Calendar, Clock, Trash2 } from 'lucide-react';
@@ -54,7 +55,7 @@ const SavedPosts = () => {
                     {post.excerpt || (post.content || '').replace(/[#*_`~>]/g, '').slice(0, 180)}
                   </p>
                   <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', color: 'var(--text-muted)', fontSize: '0.8rem' }}>
-                    {post.author?.username && <span>By {post.author.username}</span>}
+                    {post.author?.username && <span>By <ProfileLink user={post.author}>{post.author.username}</ProfileLink></span>}
                     {post.createdAt && <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}><Calendar size={13} /> {new Date(post.createdAt).toLocaleDateString()}</span>}
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}><Clock size={13} /> {Math.max(1, Math.ceil((post.content || '').length / 800))} min read</span>
                   </div>

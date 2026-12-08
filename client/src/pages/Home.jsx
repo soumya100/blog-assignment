@@ -5,6 +5,7 @@ import Pagination from '../components/Pagination';
 import { Search, Tag, MessageSquare, Clock, Sparkles } from 'lucide-react';
 import { usePosts } from '../hooks/useBlogApi';
 import SEO from '../components/SEO';
+import { ProfileLink, UserAvatar } from '../components/PublicIdentity';
 
 const Home = () => {
   const navigate = useNavigate();
@@ -224,25 +225,10 @@ const Home = () => {
               >
                 {/* Author Info */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
-                  <div
-                    style={{
-                      width: '2.5rem',
-                      height: '2.5rem',
-                      borderRadius: 'var(--radius-full)',
-                      background: 'var(--bg-elevated)',
-                      border: '1px solid var(--border-subtle)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      color: 'var(--accent-primary)',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {post.author?.username?.charAt(0).toUpperCase() || 'U'}
-                  </div>
+                  <UserAvatar user={post.author}/>
                   <div>
                     <div style={{ fontWeight: 600, fontSize: '0.875rem' }}>
-                      {post.author?.username || 'Anonymous'}
+                      <ProfileLink user={post.author}>{post.author?.username || 'Anonymous'}</ProfileLink>
                     </div>
                     <div
                       style={{

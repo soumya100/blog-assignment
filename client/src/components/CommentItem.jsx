@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import apiClient from '../api/client';
+import MentionInput from './MentionInput';
+import { ProfileLink, UserAvatar, MentionText } from './PublicIdentity';
 
 export default function CommentItem({
   comment,
@@ -29,7 +31,7 @@ export default function CommentItem({
 }) {
   const [showReplyBox, setShowReplyBox] = useState(false);
   const [replyText, setReplyText] = useState('');
-  const [isSubmittingReply, setIsSubmittingReply] = useState(false);
+  const [isSubmittingReply] = useState(false);
 
   const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(comment.content || '');
@@ -163,33 +165,13 @@ export default function CommentItem({
     });
   };
 
-  const authorInitial =
-    comment.author?.username?.charAt(0)?.toUpperCase() ||
-    comment.author?.name?.charAt(0)?.toUpperCase() ||
-    'U';
-
-  const userInitial =
-    currentUser?.username?.charAt(0)?.toUpperCase() ||
-    currentUser?.name?.charAt(0)?.toUpperCase() ||
-    'Y';
-
   const totalReplyCount = Math.max(allReplies.length, comment.directReplyCount || 0);
 
   return (
     <div className="fb-comment-item">
       {/* Root Comment Row */}
       <div className="fb-comment-root">
-        <div className="fb-avatar" title={comment.author?.username} style={{ overflow: 'hidden' }}>
-          {comment.author?.avatar ? (
-            <img
-              src={comment.author.avatar}
-              alt=""
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-          ) : (
-            authorInitial
-          )}
-        </div>
+        <UserAvatar user={comment.author} />
 
         <div className="fb-bubble-wrap">
           {/* Rounded Bubble */}
@@ -200,7 +182,7 @@ export default function CommentItem({
           >
             <div className="fb-bubble-header">
               <span className="fb-author-name">
-                {comment.author?.username || 'Anonymous'}
+                <ProfileLink user={comment.author}>{comment.author?.username || 'Anonymous'}</ProfileLink>
                 {comment.author?.role === 'ADMIN' && (
                   <span className="fb-author-role">Staff</span>
                 )}
@@ -246,13 +228,7 @@ export default function CommentItem({
 
             {isEditing ? (
               <div style={{ marginTop: '0.4rem' }}>
-                <textarea
-                  className="fb-composer-input"
-                  rows={2}
-                  value={editText}
-                  onChange={(e) => setEditText(e.target.value)}
-                  style={{ minHeight: '60px', padding: '0.5rem', fontSize: '0.85rem' }}
-                />
+                <MentionInput className="comment-edit-input" aria-label="Edit comment text" rows={2} value={editText} onChange={setEditText} disabled={isUpdating}/>
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.4rem' }}>
                   <button
                     type="button"
@@ -274,7 +250,7 @@ export default function CommentItem({
                 </div>
               </div>
             ) : (
-              <div className="fb-comment-text">{comment.content}</div>
+              <div className="fb-comment-text"><MentionText text={comment.content}/></div>
             )}
 
             {/* Floating Like Count Badge */}
@@ -374,47 +350,15 @@ export default function CommentItem({
       {/* Inline Reply Composer */}
       {showReplyBox && (
         <form onSubmit={handleSendReply} className="fb-inline-reply-box">
-          <div className="fb-avatar fb-avatar-sm" style={{ overflow: 'hidden' }}>
-            {currentUser?.avatar ? (
-              <img
-                src={currentUser.avatar}
-                alt=""
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
-            ) : (
-              userInitial
-            )}
+          <UserAvatar user={currentUser} className="fb-avatar-sm"/>
+          <div className="reply-composer-body">
+            <MentionInput className="reply-composer-input" rows={2} aria-label="Reply text" placeholder={`Reply to ${comment.author?.username || 'comment'}...`} value={replyText} onChange={setReplyText} disabled={isSubmittingReply} autoFocus />
+            <div className="reply-composer-actions">
+              <span className="reply-composer-hint">Use @ to mention someone</span>
+              <button type="button" className="btn btn-secondary comment-action-button" onClick={()=>{setShowReplyBox(false);setReplyText('');}} aria-label="Cancel reply">Cancel</button>
+              <button type="submit" disabled={!replyText.trim()||isSubmittingReply} className="btn btn-primary comment-action-button" aria-label="Send reply"><Send size={15} aria-hidden="true"/> Reply</button>
+            </div>
           </div>
-          <input
-            type="text"
-            className="fb-composer-input"
-            placeholder={`Reply to ${comment.author?.username || 'comment'}...`}
-            value={replyText}
-            onChange={(e) => setReplyText(e.target.value)}
-            disabled={isSubmittingReply}
-            autoFocus
-          />
-          <button
-            type="submit"
-            disabled={!replyText.trim() || isSubmittingReply}
-            className="btn btn-primary btn-sm"
-            style={{ padding: '0.4rem 0.75rem', borderRadius: '16px', fontSize: '0.75rem' }}
-            aria-label="Send reply"
-          >
-            <Send size={12} />
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setShowReplyBox(false);
-              setReplyText('');
-            }}
-            className="btn btn-secondary btn-sm"
-            style={{ padding: '0.4rem 0.6rem', borderRadius: '16px', fontSize: '0.75rem' }}
-            aria-label="Cancel reply"
-          >
-            <X size={12} />
-          </button>
         </form>
       )}
 
