@@ -27,8 +27,9 @@ export async function uploadImage(file,{relative=false,maxDimension=1920}={}){
     reader.readAsDataURL(file);
   });
   if(file.type!=='image/gif'&&typeof createImageBitmap==='function'){
-    const bitmap=await createImageBitmap(file);
+    let bitmap;
     try{
+      bitmap=await createImageBitmap(file);
       const scale=Math.min(1,maxDimension/Math.max(bitmap.width,bitmap.height));
       const canvas=document.createElement('canvas');
       canvas.width=Math.max(1,Math.round(bitmap.width*scale));
@@ -39,7 +40,10 @@ export async function uploadImage(file,{relative=false,maxDimension=1920}={}){
       const optimized=canvas.toDataURL(file.type,0.88);
       // Resizing must not increase the original transfer size.
       if(optimized.startsWith('data:image/')&&optimized.length<dataUrl.length)dataUrl=optimized;
-    }finally{bitmap.close?.();}
+    }catch {
+      // Optimization is optional: browsers may fail to decode or allocate a canvas.
+      // The original bounded file still goes through server-side format validation.
+    }finally{bitmap?.close?.();}
   }
   const result=await apiClient.post('/uploads/image',{dataUrl});
   return resolveUploadedImage(result.data?.url,{relative});

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useDeferredValue, useRef, useState } from 'react';
 import {
   Eye,
   Pencil,
@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import MarkdownContent from './MarkdownContent';
 import { normalizeArticleImageUrl } from './ArticleImage';
+import { useLocalImagePreview } from '../hooks/useLocalImagePreview';
 import { toast } from 'react-toastify';
 
 const toolbar = [
@@ -41,6 +42,11 @@ const MarkdownEditor = ({ value = '', onChange, error, onImageUpload, onUploadBu
   const [imageUrlError, setImageUrlError] = useState('');
   const imageSelection = useRef(null);
   const uploadPending=useRef(false);
+  const localPreview=useLocalImagePreview();
+  const [imageUploadError,setImageUploadError]=useState('');
+  const [showLivePreview,setShowLivePreview]=useState(true);
+  const previewValue=useDeferredValue(value);
+  const hasImages=/!\[[^\]\r\n]*\]\(https?:\/\//.test(previewValue);
   const mounted=useRef(true);
   React.useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   const latest=useRef({value,onChange});
@@ -71,6 +77,7 @@ const MarkdownEditor = ({ value = '', onChange, error, onImageUpload, onUploadBu
     const end = position?.value === value ? position.end : start;
     const markdown = '![Image](' + destination + ')';
     onChange(value.slice(0, start) + markdown + value.slice(end));
+    setShowLivePreview(true);
     setShowImageUrl(false);
     setImageUrl('');
     setImageUrlError('');
@@ -83,9 +90,10 @@ const MarkdownEditor = ({ value = '', onChange, error, onImageUpload, onUploadBu
   const insertImage = async event=>{
     const file=event.target.files?.[0];event.target.value='';
     if(!file||!onImageUpload||uploadPending.current)return;
-    uploadPending.current=true;setUploadingImage(true);onUploadBusyChange?.(true);
+    uploadPending.current=true;setImageUploadError('');setShowLivePreview(true);setUploadingImage(true);onUploadBusyChange?.(true);
     const position=imageSelection.current;
     try{
+      localPreview.choose(file);
       const url=normalizeArticleImageUrl(await onImageUpload(file));
       if(!url)throw new Error('Invalid uploaded image URL.');
       if(!mounted.current)return;
@@ -97,9 +105,10 @@ const MarkdownEditor = ({ value = '', onChange, error, onImageUpload, onUploadBu
       const next=current.slice(0,start)+markdown+current.slice(end);
       if(next.length>200000)throw new Error('Article content limit reached.');
       latest.current.onChange(next);
+
       requestAnimationFrame(()=>{textareaRef.current?.focus();textareaRef.current?.setSelectionRange(start+markdown.length,start+markdown.length);});
-    }catch(error){toast.error(error.message||'Image upload failed. Please try again.');}
-    finally{uploadPending.current=false;if(mounted.current){setUploadingImage(false);onUploadBusyChange?.(false);}}
+    }catch(error){if(mounted.current){const message=error.message||'Image upload failed. Please try again.';setImageUploadError(message);toast.error(message);}}
+    finally{uploadPending.current=false;if(mounted.current){localPreview.clear();setUploadingImage(false);onUploadBusyChange?.(false);}}
   };
 
   return (
@@ -196,6 +205,18 @@ const MarkdownEditor = ({ value = '', onChange, error, onImageUpload, onUploadBu
         />
       )}
 
+      {uploadingImage && <div className="inline-upload-preview" aria-busy="true">
+        <div className="inline-upload-preview-heading"><strong role="status">Uploading selected image…</strong></div>
+        {localPreview.src && <img src={localPreview.src} alt="Selected inline image preview"/>}
+      </div>}
+      {imageUploadError && <p className="form-error inline-image-upload-error" role="alert">{imageUploadError}</p>}
+      {!preview && hasImages && <section className="inline-upload-preview article-live-writing-preview" aria-label="Live article preview">
+        <div className="inline-upload-preview-heading">
+          <strong>Live article preview</strong>
+          <button type="button" className="btn btn-secondary btn-sm" aria-expanded={showLivePreview} onClick={()=>setShowLivePreview(v=>!v)}>{showLivePreview?'Hide preview':'Show preview'}</button>
+        </div>
+        {showLivePreview && <div className="markdown-preview writing-preview-content"><MarkdownContent content={previewValue}/></div>}
+      </section>}
       <div className="markdown-editor-footer">
         <span className="markdown-editor-footer-hint">
           <span className="markdown-status-dot" />

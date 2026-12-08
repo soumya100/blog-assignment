@@ -1,10 +1,12 @@
 import React,{useId,useRef,useState,useEffect} from 'react';
 import {Upload,Image,Trash2,Loader2} from 'lucide-react';
 import ArticleImage from './ArticleImage';
+import { useLocalImagePreview } from '../hooks/useLocalImagePreview';
 import {uploadImage,IMAGE_ACCEPT} from '../services/imageUpload';
 export default function ArticleCoverField({value='',onChange,onBusyChange,disabled=false,error}){
   const id=useId(),input=useRef(null),pending=useRef(false),alive=useRef(true),latest=useRef(value);
   latest.current=value;
+  const localPreview=useLocalImagePreview();
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[failed,setFailed]=useState(false);
   useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
   const choose=async event=>{
@@ -13,12 +15,13 @@ export default function ArticleCoverField({value='',onChange,onBusyChange,disabl
     const before=latest.current;
     pending.current=true;setBusy(true);onBusyChange?.(true);setFailed(false);setMessage('');
     try{
+      localPreview.choose(file);
       const url=await uploadImage(file);
       if(!alive.current)return;
       if(latest.current!==before){setFailed(true);setMessage('Cover changed during upload. Choose the file again to replace it.');return;}
       onChange(url);setMessage('Cover uploaded. Save your article to keep it.');
     }catch(error){if(alive.current){setFailed(true);setMessage(error.message||'Image upload failed. Try again.');}}
-    finally{pending.current=false;if(alive.current){setBusy(false);onBusyChange?.(false);}}
+    finally{pending.current=false;if(alive.current){localPreview.clear();setBusy(false);onBusyChange?.(false);}}
   };
   return <div className="form-group article-cover-field">
     <label className="form-label" htmlFor={id}>Cover image (optional)</label>
@@ -31,6 +34,6 @@ export default function ArticleCoverField({value='',onChange,onBusyChange,disabl
     <small className="field-hint">JPEG, PNG, WebP or GIF · up to 5 MB</small>
     {message&&<p role={failed?'alert':'status'} className={failed?'field-error':'field-hint'}>{message}</p>}
     {error&&<p className="field-error" role="alert">{error}</p>}
-    {value&&!error&&<ArticleImage className="cover-image-preview" src={value} alt="Article cover preview" loading="eager"/>}
+    {localPreview.src ? <span className="article-image-frame"><img className="cover-image-preview" src={localPreview.src} alt="Article cover preview"/></span> : value&&!error&&<ArticleImage className="cover-image-preview" src={value} alt="Article cover preview" loading="eager"/>}
   </div>;
 }

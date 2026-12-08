@@ -30,16 +30,17 @@ const Profile = () => {
   const deletePostMutation = useDeletePost();
   const updateProfileMutation = useUpdateProfile({ errorToast: false });
 
-  const handleSaveProfile = async (profileData) => {
+  const persistProfile = async (profileData) => {
     const res = await updateProfileMutation.mutateAsync(profileData);
     const updatedUser = res?.data?.user || res?.data;
     if (updatedUser) {
       updateUser(updatedUser);
       queryClient.invalidateQueries({queryKey:['public-profile',updatedUser.username]});
     }
-    setEditProfileOpen(false);
+    if(!updatedUser)throw new Error('Profile save returned no user. Please retry.');
+    return updatedUser;
   };
-
+  const handleSaveProfile=async profileData=>{await persistProfile(profileData);setEditProfileOpen(false);};
   const handleDeletePost = async () => {
     if (!selectedPostId) return;
     await deletePostMutation.mutateAsync(selectedPostId);
@@ -328,6 +329,7 @@ const Profile = () => {
         onClose={() => setEditProfileOpen(false)}
         currentUser={user}
         onSave={handleSaveProfile}
+        onSaveMedia={persistProfile}
         isLoading={updateProfileMutation.isPending}
       />
     </div>

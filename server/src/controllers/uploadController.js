@@ -2,6 +2,7 @@ const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
 const env = require('../config/env');
+const { isAllowedProfileCover } = require('../utils/publicUser');
 
 const MIME_EXTENSIONS = Object.freeze({
   'image/jpeg': '.jpg',
@@ -56,7 +57,8 @@ const uploadImage = async (req, res, next) => {
         method: 'POST',
         headers: { Authorization: `Basic ${credentials}` },
         body: form,
-        signal: AbortSignal.timeout(15000),
+        redirect: 'error',
+        signal: AbortSignal.timeout(30000),
       });
 
       const payload = await response.json().catch(() => null);
@@ -65,15 +67,14 @@ const uploadImage = async (req, res, next) => {
         return res.status(502).json({ success: false, message: 'Image storage provider rejected the upload' });
       }
 
-      const assetUrl = new URL(payload.secure_url);
-      if (assetUrl.protocol !== 'https:' || assetUrl.hostname !== 'res.cloudinary.com') {
+      if (!payload.secure_url || !isAllowedProfileCover(payload.secure_url)) {
         return res.status(502).json({ success: false, message: 'Image storage returned an invalid asset URL' });
       }
 
       return res.status(201).json({
         success: true,
         message: 'Image uploaded',
-        data: { url: assetUrl.toString(), mimeType, size: buffer.length },
+        data: { url: new URL(payload.secure_url).toString(), mimeType, size: buffer.length },
       });
     }
 
@@ -87,6 +88,9 @@ const uploadImage = async (req, res, next) => {
       data: { url: `/uploads/${filename}`, mimeType, size: buffer.length },
     });
   } catch (error) {
+    if (error.name === 'TimeoutError' || error.name === 'AbortError') {
+      return res.status(504).json({ success: false, message: 'Image storage timed out. Please retry.' });
+    }
     return next(error);
   }
 };
