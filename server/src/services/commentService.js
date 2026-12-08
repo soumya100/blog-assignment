@@ -9,6 +9,17 @@ const User = require('../models/User');
 const Mention = require('../models/Mention');
 const { sanitizePublicUser } = require('../utils/publicUser');
 
+
+const recordMentions = async (content, actor, comment, post) => {
+  const names = [...new Set(Array.from(content.matchAll(/(?<![A-Za-z0-9_@.+-])@([A-Za-z0-9_]{3,30})(?![A-Za-z0-9_])/g), match => match[1]))];
+  if (!names.length) return;
+  const users = await User.find({ username: { $in: names }, status: USER_STATUS.ACTIVE, _id: { $ne: actor } }).select('_id').lean();
+  if (!users.length) return;
+  await Mention.bulkWrite(users.map(user => ({
+    updateOne: { filter: { recipient: user._id, comment }, update: { $setOnInsert: { recipient: user._id, actor, comment, post } }, upsert: true },
+  })), { ordered: false });
+};
+
 const invalidatePostCache = async (postId) => {
   if (postId) await commentCache.bumpVersion(postId.toString());
 };
@@ -128,19 +139,7 @@ const createComment = async ({ postId, authorId, content, parentCommentId, req }
   }
 
 
-  const mentionedNames = [...new Set((content.match(/@([a-zA-Z0-9_]{3,30})/g) || []).map((mention) => mention.slice(1).toLowerCase()))];
-  if (mentionedNames.length) {
-    const mentionedUsers = await User.find({
-      username: { $in: mentionedNames },
-      status: USER_STATUS.ACTIVE,
-      _id: { $ne: authorId },
-    }).select('_id').lean();
-    if (mentionedUsers.length) {
-      await Mention.insertMany(mentionedUsers.map((mentionedUser) => ({
-        recipient: mentionedUser._id, actor: authorId, comment: comment._id, post: post._id,
-      })), { ordered: false });
-    }
-  }
+  await recordMentions(content, authorId, comment._id, post._id);
 
   await comment.populate({ path: 'author', select: 'username avatar', transform: sanitizePublicUser });
 
@@ -516,6 +515,7 @@ const updateComment = async (commentId, content, user, req) => {
 
   comment.content = content;
   await comment.save();
+  if (isOwner) await recordMentions(content, comment.author, comment._id, comment.post);
   await comment.populate({ path: 'author', select: 'username avatar', transform: sanitizePublicUser });
 
   if (req) {

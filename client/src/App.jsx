@@ -33,6 +33,7 @@ const OAuthCallback = lazy(() => import('./pages/OAuthCallback'));
 // Lazy-loaded Authenticated User Pages
 const CreateEditPost = lazy(() => import('./pages/CreateEditPost'));
 const Profile = lazy(() => import('./pages/Profile'));
+const PublicProfile = lazy(() => import('./pages/PublicProfile'));
 const SavedPosts = lazy(() => import('./pages/SavedPosts'));
 const ReaderDashboard = lazy(() => import('./pages/ReaderDashboard'));
 const Drafts = lazy(() => import('./pages/Drafts'));
@@ -90,6 +91,7 @@ function App() {
                       {/* Public Routes */}
                       <Route path="/" element={<Home />} />
                       <Route path="/community" element={<Community />} />
+                      <Route path="/users/:username" element={<PublicProfile />} />
                       <Route path="/newsletter" element={<Newsletter />} />
                       <Route path="/newsletter/confirm" element={<Newsletter />} />
                       <Route path="/newsletter/unsubscribe" element={<Newsletter />} />

@@ -1,3 +1,4 @@
+import { ProfileLink } from '../components/PublicIdentity';
 import React, { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import apiClient from '../api/client';
@@ -20,7 +21,7 @@ export default function PublicContentGroup() {
   return <main className="container-narrow" style={{ padding: '3rem 0 4rem' }}>
     <small>{group.kind.toUpperCase()}</small><h1>{group.title}</h1><p style={{ color: 'var(--text-secondary)', margin: '0.75rem 0 2rem' }}>{group.description}</p>
     <ol style={{ display: 'grid', gap: '1rem', paddingLeft: '1.5rem' }}>
-      {(group.posts || []).map((post) => <li key={post._id} className="card" style={{ padding: '1rem' }}><Link to={'/posts/' + post.slug}><strong>{post.title}</strong></Link><p style={{ color: 'var(--text-secondary)', marginTop: '0.5rem' }}>{post.excerpt}</p><small>By {post.author?.username || 'DevLog author'}</small></li>)}
+      {(group.posts || []).map((post) => <li key={post._id} className="card" style={{ padding: '1rem' }}><Link to={'/posts/' + post.slug}><strong>{post.title}</strong></Link><p style={{ color: 'var(--text-secondary)', marginTop: '0.5rem' }}>{post.excerpt}</p><small>By <ProfileLink user={post.author}>{post.author?.username || 'DevLog author'}</ProfileLink></small></li>)}
     </ol>
   </main>;
 }

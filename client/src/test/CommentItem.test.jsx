@@ -1,5 +1,7 @@
 import React from 'react';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render as rtlRender, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+const render = ui => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 import CommentItem from '../components/CommentItem';
 
 describe('CommentItem Optimistic Updates and Retry UI', () => {

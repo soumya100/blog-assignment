@@ -1,3 +1,4 @@
+import { ProfileLink } from '../components/PublicIdentity';
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { toast } from 'react-toastify';
@@ -35,7 +36,7 @@ export default function Community() {
             : <div style={{ display: 'grid', gap: '1rem' }}>{posts.map((post) => <article className="card" key={post._id} style={{ padding: '1.25rem' }}>
               <h2 style={{ fontSize: '1.2rem' }}><Link to={'/posts/' + (post.slug || post._id)}>{post.title}</Link></h2>
               <p style={{ color: 'var(--text-secondary)', margin: '0.5rem 0' }}>{post.excerpt || post.content?.slice(0, 180)}</p>
-              <small style={{ color: 'var(--text-muted)' }}>By {post.author?.username || 'DevLog author'} · {new Date(post.createdAt).toLocaleDateString()}</small>
+              <small style={{ color: 'var(--text-muted)' }}>By <ProfileLink user={post.author}>{post.author?.username || 'DevLog author'}</ProfileLink> · {new Date(post.createdAt).toLocaleDateString()}</small>
             </article>)}</div>}
     </main>
   );

@@ -2789,3 +2789,52 @@ input:-webkit-autofill:active {
   .article-text-size-controls { flex: 1 1 auto; }
   .article-text-size-controls input[type="range"] { flex: 1 1 60px; }
 }
+
+/* Discussion composer and public identities */
+.profile-link { color: inherit; text-decoration: none; }
+.profile-link:hover { color: var(--accent-primary); text-decoration: underline; }
+.profile-link:focus-visible, .comment-action-button:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+.profile-avatar { overflow: hidden; flex-shrink: 0; text-decoration: none !important; color: #fff !important; }
+.profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+a.profile-avatar:hover { box-shadow: 0 0 0 2px var(--accent-primary); }
+.mention-link { color: var(--accent-primary); font-weight: 600; overflow-wrap: anywhere; }
+.article-author-link { font-weight: 600; font-size: .875rem; }
+.fb-composer-body, .reply-composer-body, .mention-input-wrap { min-width: 0; flex: 1; }
+.mention-input-wrap { position: relative; width: 100%; }
+.fb-inline-reply-box { align-items: flex-start; border-left-color: var(--border-subtle); gap: .65rem; margin-left: 1rem; padding-left: .75rem; }
+.reply-composer-body { background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: 12px; padding: .65rem; }
+.fb-composer-input.reply-composer-input, .fb-composer-input.comment-edit-input { min-height: 54px; height: auto; padding: .65rem .75rem; border-radius: 8px; font-size: .875rem; line-height: 1.5; display: block; resize: vertical; }
+.reply-composer-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; margin-top: .55rem; }
+.reply-composer-hint { font-size: .73rem; color: var(--text-muted); margin-inline-end: auto; }
+.btn.comment-action-button { min-height: 36px; padding: .45rem .8rem; border-radius: 8px; font-size: .8rem; gap: .4rem; }
+.mention-popover { position: absolute; top: calc(100% + 5px); left: 0; width: min(100%, 340px); z-index: 50; background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18); padding: .35rem; max-height: 240px; overflow-y: auto; }
+.mention-popover p { padding: .6rem; font-size: .8rem; color: var(--text-secondary); }
+.mention-option { display: flex; align-items: center; gap: .65rem; padding: .55rem; border-radius: 7px; font-size: .85rem; cursor: pointer; overflow-wrap: anywhere; }
+.mention-option.active, .mention-option:hover { background: var(--accent-glow); color: var(--text-primary); }
+.public-profile-page { padding-block: 2.5rem 4rem; }
+.profile-back { display: inline-flex; align-items: center; gap: .4rem; margin-bottom: 1rem; }
+.public-profile-header { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.25rem; padding: 1.5rem; }
+.public-profile-avatar { width: 5rem; height: 5rem; font-size: 1.7rem; }
+.public-profile-avatar-small { width: 3.75rem; height: 3.75rem; font-size: 1.2rem; }
+.public-profile-info { flex: 1 1 170px; min-width: 0; overflow-wrap: anywhere; }
+.public-profile-info h1 { font-size: clamp(1.4rem, 3vw, 2rem); }
+.public-profile-handle,.public-profile-info small,.public-profile-article small { color: var(--text-muted); }
+.public-profile-info p { margin-bottom: .5rem; }
+.public-profile-actions,.public-profile-pagination { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; }
+.public-profile-actions .btn { min-height: 42px; border-radius: 8px; }
+.public-profile-stats { width: 100%; border-top: 1px solid var(--border-subtle); padding-top: 1rem; display: flex; flex-wrap: wrap; gap: 1.25rem; color: var(--text-secondary); }
+.public-profile-stats span { display: inline-flex; align-items: center; gap: .35rem; }
+.public-profile-notice { width: 100%; font-size: .85rem; color: var(--text-secondary); }
+.public-profile-section-title { margin: 2rem 0 1rem; font-size: 1.3rem; }
+.public-profile-articles { display: grid; gap: .8rem; }
+.public-profile-article, .public-profile-empty { padding: 1rem; overflow-wrap: anywhere; }
+.public-profile-article h3 { font-size: 1.05rem; }
+.public-profile-article p { margin: .55rem 0; color: var(--text-secondary); }
+.public-profile-pagination { justify-content: space-between; margin-top: 1rem; }
+@media (max-width: 600px) {
+  .fb-replies-list { margin-left: .4rem; padding-left: .4rem; }
+  .fb-inline-reply-box { margin-left: 0; padding-left: .3rem; gap: .35rem; }
+  .reply-composer-hint { flex-basis: 100%; }
+  .public-profile-header { padding: 1rem; }
+  .public-profile-actions { width: 100%; }
+}

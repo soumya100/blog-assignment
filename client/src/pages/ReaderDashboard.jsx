@@ -1,3 +1,4 @@
+import { ProfileLink } from '../components/PublicIdentity';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, Bookmark, Clock3, History, ArrowRight, Trash2, Compass } from 'lucide-react';
@@ -78,7 +79,7 @@ const ReaderDashboard = () => {
                 {item.post.coverImage ? <img src={item.post.coverImage} alt="" loading="lazy" style={{ width: '112px', height: '76px', objectFit: 'cover', borderRadius: 'var(--radius-md)' }} /> : <div style={{ width: '112px', height: '76px', display: 'grid', placeItems: 'center', background: 'var(--bg-elevated)', borderRadius: 'var(--radius-md)' }}><BookOpen color="var(--text-muted)" /></div>}
                 <div style={{ flex: '1 1 220px', minWidth: 0 }}>
                   <Link to={articleHref(item.post)} style={{ color: 'var(--text-primary)', textDecoration: 'none', fontWeight: 700 }}>{item.post.title}</Link>
-                  <p style={{ ...muted, fontSize: '.82rem', marginTop: '.35rem' }}>By {item.post.author?.username || 'Unknown author'} · {minutes(item.post)} min read · {Math.round(Math.min(100, Math.max(0, Number(item.progress) || 0)))}% read</p>
+                  <p style={{ ...muted, fontSize: '.82rem', marginTop: '.35rem' }}>By <ProfileLink user={item.post.author}>{item.post.author?.username || 'Unknown author'}</ProfileLink> · {minutes(item.post)} min read · {Math.round(Math.min(100, Math.max(0, Number(item.progress) || 0)))}% read</p>
                   <div role="progressbar" aria-label={'Reading progress for ' + item.post.title} aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(Math.min(100, Math.max(0, Number(item.progress) || 0)))} style={{ height: '5px', background: 'var(--bg-elevated)', borderRadius: '99px', overflow: 'hidden', marginTop: '.55rem' }}><div style={{ width: Math.min(100, Math.max(0, Number(item.progress) || 0)) + '%', height: '100%', background: 'var(--accent-primary)' }} /></div>
                 </div>
                 <Link to={articleHref(item.post)} className="btn btn-secondary btn-sm">Continue <ArrowRight size={14} /></Link>
@@ -98,7 +99,7 @@ const ReaderDashboard = () => {
             {saved.filter((item) => item.post).slice(0, 3).map((item) => <article key={item._id} style={panel}>
               {item.post.coverImage && <img src={item.post.coverImage} alt="" loading="lazy" style={{ width: '100%', height: '120px', objectFit: 'cover', borderRadius: 'var(--radius-md)', marginBottom: '.8rem' }} />}
               <Link to={articleHref(item.post)} style={{ color: 'var(--text-primary)', textDecoration: 'none', fontWeight: 700 }}>{item.post.title}</Link>
-              <p style={{ ...muted, fontSize: '.82rem', marginTop: '.4rem' }}>{item.post.author?.username || 'Unknown author'}</p>
+              <p style={{ ...muted, fontSize: '.82rem', marginTop: '.4rem' }}><ProfileLink user={item.post.author}>{item.post.author?.username || 'Unknown author'}</ProfileLink></p>
             </article>)}
           </div>
         )}

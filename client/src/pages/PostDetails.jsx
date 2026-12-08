@@ -1,7 +1,9 @@
 import ArticleImage from '../components/ArticleImage';
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
+import MentionInput from '../components/MentionInput';
+import { ProfileLink, UserAvatar } from '../components/PublicIdentity';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useQueryClient } from '@tanstack/react-query';
@@ -211,7 +213,7 @@ const PostDetails = () => {
 
   // React Hook Form for new comments
   const {
-    register,
+    control,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
@@ -511,35 +513,8 @@ const PostDetails = () => {
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <div
-                style={{
-                  width: '2.15rem',
-                  height: '2.15rem',
-                  borderRadius: 'var(--radius-full)',
-                  background: 'var(--bg-elevated)',
-                  border: '1px solid var(--border-subtle)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '0.875rem',
-                  fontWeight: 600,
-                  color: 'var(--accent-primary)',
-                  overflow: 'hidden',
-                }}
-              >
-                {post.author?.avatar ? (
-                  <img
-                    src={post.author.avatar}
-                    alt={post.author.username || ''}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                ) : (
-                  post.author?.username?.charAt(0).toUpperCase() || 'U'
-                )}
-              </div>
-              <span style={{ fontWeight: 600, fontSize: '0.875rem' }}>
-                {post.author?.username || 'Unknown Author'}
-              </span>
+              <UserAvatar user={post.author}/>
+              <ProfileLink user={post.author} className="article-author-link">{post.author?.username || 'Unknown Author'}</ProfileLink>
             </div>
 
             <div
@@ -675,35 +650,9 @@ const PostDetails = () => {
             background: 'var(--bg-elevated)',
           }}
         >
-          <div
-            style={{
-              width: '3.75rem',
-              height: '3.75rem',
-              borderRadius: 'var(--radius-full)',
-              background: 'linear-gradient(135deg, var(--accent-primary), #6366f1)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              fontSize: '1.35rem',
-              fontWeight: 700,
-              flexShrink: 0,
-              overflow: 'hidden',
-              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.2)',
-            }}
-          >
-            {post.author.avatar ? (
-              <img
-                src={post.author.avatar}
-                alt={post.author.username}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
-            ) : (
-              post.author.username.charAt(0).toUpperCase()
-            )}
-          </div>
+          <UserAvatar user={post.author} className="public-profile-avatar-small"/>
           <div>
-            <h4 style={{ fontSize: '1rem', marginBottom: '0.25rem' }}>About {post.author.username}</h4>
+            <h4 style={{ fontSize: '1rem', marginBottom: '0.25rem' }}>About <ProfileLink user={post.author}>{post.author.username}</ProfileLink></h4>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.875rem' }}>{post.author.bio}</p>
           </div>
         </div>
@@ -723,15 +672,9 @@ const PostDetails = () => {
         {/* Facebook-style Top Composer */}
         {isAuthenticated ? (
           <form onSubmit={handleSubmit(onCommentSubmit)} noValidate className="fb-top-composer">
-            <div className="fb-avatar" title={user?.username}>
-              {user?.username?.charAt(0).toUpperCase() || 'U'}
-            </div>
+            <UserAvatar user={user}/>
             <div className="fb-composer-body">
-              <textarea
-                className={`fb-composer-input ${errors.content ? 'auth-input-error' : ''}`}
-                placeholder="Write a constructive response or question..."
-                {...register('content')}
-              />
+              <Controller control={control} name="content" render={({field})=><MentionInput {...field} initialUsers={[post.author].filter(author=>author && author._id!==user?._id)} rows={3} aria-label="Write a comment" className={errors.content?'auth-input-error':''} placeholder="Write a constructive response or question..."/>}/>
               {errors.content && (
                 <div style={{ color: '#ef4444', fontSize: '0.75rem', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                   <AlertCircle size={12} />
@@ -742,9 +685,9 @@ const PostDetails = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting || createCommentMutation.isPending}
-                  className="btn btn-primary btn-sm"
+                  className="btn btn-primary comment-action-button"
                 >
-                  <Send size={14} />
+                  <Send size={15} />
                   {createCommentMutation.isPending ? 'Posting...' : 'Post Comment'}
                 </button>
               </div>
