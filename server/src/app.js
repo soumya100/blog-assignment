@@ -125,10 +125,11 @@ app.use((req, res, next) => {
   // Cookie credentials are ambient, even if a Bearer header is also present.
   // Explicit non-browser API requests without cookies may use body/Bearer auth.
   const browserRequest = Boolean(origin || req.get('sec-fetch-site') || cookieAuth);
-  if (browserRequest && !verifyCsrfToken(
-    req.cookies[env.NODE_ENV === 'production' ? '__Host-csrfToken' : 'csrfToken'],
-    req.get('X-CSRF-Token'), req
-  )) {
+  const presentedCsrfToken = req.get('X-CSRF-Token');
+  const validCsrfToken = env.NODE_ENV === 'production'
+    ? verifyCsrfToken(req.cookies['__Host-csrfToken'], presentedCsrfToken, req)
+    : verifyCsrfToken(req.cookies.csrfToken, presentedCsrfToken, req);
+  if (browserRequest && !validCsrfToken) {
     return res.status(403).json({ success: false, error: { code: 'CSRF_TOKEN_INVALID', message: 'Missing or invalid CSRF token' } });
   }
   return next();
