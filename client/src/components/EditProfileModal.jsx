@@ -3,6 +3,8 @@ import { X, Upload, Check, RotateCcw, Sparkles, AlertCircle } from 'lucide-react
 import { PRESET_AVATARS, compressImageFile } from '../constants/avatars';
 import { extractErrorMessage } from '../hooks/useApi';
 import apiClient from '../api/client';
+import { uploadImage, IMAGE_ACCEPT, resolveUploadedImage } from '../services/imageUpload';
+import ProfileCover from './ProfileCover';
 
 export default function EditProfileModal({
   isOpen,
@@ -12,7 +14,12 @@ export default function EditProfileModal({
   isLoading,
 }) {
   const [bio, setBio] = useState(currentUser?.bio || '');
+  const profileFields = [['displayName','Display name',80],['headline','Professional headline',120],['location','Location (city or region)',100],['website','Website (HTTPS)',300]];
+  const [details,setDetails] = useState(()=>Object.fromEntries(profileFields.map(([key])=>[key,currentUser?.[key]||''])));
   const [avatar, setAvatar] = useState(currentUser?.avatar || '');
+  const [coverPhoto,setCoverPhoto]=useState(currentUser?.coverPhoto||'');
+  const [coverBusy,setCoverBusy]=useState(false);
+  const coverInput=useRef(null);
   const originalAvatarRef = useRef(currentUser?.avatar || '');
   const [activeTab, setActiveTab] = useState('preset'); // 'preset' | 'upload'
   const [isProcessingFile, setIsProcessingFile] = useState(false);
@@ -24,7 +31,9 @@ export default function EditProfileModal({
   useEffect(() => {
     if (isOpen) {
       setBio(currentUser?.bio || '');
+      setDetails(Object.fromEntries(['displayName','headline','location','website'].map(key=>[key,currentUser?.[key]||''])));
       setAvatar(currentUser?.avatar || '');
+      setCoverPhoto(currentUser?.coverPhoto||'');
       originalAvatarRef.current = currentUser?.avatar || '';
       setDialogError('');
     }
@@ -71,9 +80,9 @@ export default function EditProfileModal({
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || isProcessingFile || coverBusy || isLoading) return;
 
-    if (!file.type.startsWith('image/')) {
+    if (!IMAGE_ACCEPT.split(',').includes(file.type)) {
       showError('Please select a valid image file (PNG, JPG, WebP)');
       return;
     }
@@ -90,12 +99,12 @@ export default function EditProfileModal({
       const uploadResult = await apiClient.post('/uploads/image', { dataUrl: compressedDataUrl });
       const uploadedAvatarUrl = uploadResult?.data?.url;
       if (typeof uploadedAvatarUrl !== 'string' || !uploadedAvatarUrl) throw new Error('Image upload did not return a valid URL');
-      setAvatar(uploadedAvatarUrl);
-      await onSave({ bio: bio.trim(), avatar: uploadedAvatarUrl });
-      originalAvatarRef.current = uploadedAvatarUrl;
-      onClose();
+      setAvatar(resolveUploadedImage(uploadedAvatarUrl,{relative:true}));
+      // Preview the upload; persist all changes together on Save.
+      // This avoids unexpectedly closing the form or saving incomplete details.
+
     } catch (err) {
-      const errorMsg = extractErrorMessage(err, 'Failed to upload and save image. Please try again.');
+      const errorMsg = extractErrorMessage(err, 'Failed to upload image. Please try again.');
       showError(errorMsg);
     } finally {
       setIsProcessingFile(false);
@@ -105,6 +114,14 @@ export default function EditProfileModal({
     }
   };
 
+  const handleCoverFile=async event=>{
+    const file=event.target.files?.[0];event.target.value='';
+    if(!file||coverBusy||isLoading)return;
+    setCoverBusy(true);dismissError();
+    try{setCoverPhoto(await uploadImage(file,{relative:true}));}
+    catch(error){showError(error.message||'Cover upload failed. Try again.');}
+    finally{setCoverBusy(false);}
+  };
   const handleResetToDefault = () => {
     setAvatar('');
     dismissError();
@@ -112,6 +129,7 @@ export default function EditProfileModal({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if(coverBusy||isProcessingFile||isLoading)return;
     dismissError();
 
     if (bio.length > 250) {
@@ -120,7 +138,7 @@ export default function EditProfileModal({
     }
 
     try {
-      const profilePayload = { bio: bio.trim() };
+      const profilePayload = { bio: bio.trim(), coverPhoto, ...Object.fromEntries(Object.entries(details).map(([key,value])=>[key,value.trim()])) };
       if (avatar.trim() !== originalAvatarRef.current) profilePayload.avatar = avatar.trim();
       await onSave(profilePayload);
       originalAvatarRef.current = avatar.trim();
@@ -133,7 +151,7 @@ export default function EditProfileModal({
 
   // Determine current avatar type for badge
   const isDefaultAvatar = !avatar;
-  const isCustomUploaded = avatar && avatar.startsWith('data:image');
+  const isCustomUploaded = avatar && (/^\/uploads\//.test(avatar) || avatar.startsWith('https://res.cloudinary.com/'));
 
   if (!isOpen) return null;
 
@@ -203,6 +221,16 @@ export default function EditProfileModal({
               flex: 1,
             }}
           >
+            <section className="profile-cover-editor">
+              <h3>Cover picture</h3>
+              <ProfileCover src={coverPhoto}/>
+              <div className="image-upload-actions">
+                <input ref={coverInput} type="file" accept={IMAGE_ACCEPT} hidden aria-label="Choose profile cover picture" onChange={handleCoverFile} disabled={coverBusy||isProcessingFile||isLoading}/>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={()=>coverInput.current?.click()} disabled={coverBusy||isProcessingFile||isLoading}><Upload size={15}/> {coverBusy?'Uploading…':'Upload cover picture'}</button>
+                {coverPhoto&&<button type="button" className="btn btn-secondary btn-sm" disabled={coverBusy||isProcessingFile||isLoading} onClick={()=>setCoverPhoto('')}>Remove cover</button>}
+              </div>
+              <small className="field-hint">Public cover picture · up to 5 MB · wide images work best</small>
+            </section>
             {/* Avatar Preview & Actions Section */}
           <div
             style={{
@@ -416,15 +444,19 @@ export default function EditProfileModal({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  disabled={isProcessingFile || isLoading}
+                  disabled={isProcessingFile || coverBusy || isLoading}
                   className="btn btn-secondary btn-sm"
                 >
-                  {isProcessingFile || isLoading ? 'Uploading & Saving Photo...' : 'Browse Local Files'}
+                  {isProcessingFile || isLoading ? 'Uploading Photo...' : 'Browse Local Files'}
                 </button>
               </div>
             )}
           </div>
 
+          <div className="profile-details-fields">
+            <p className="field-hint">Optional public details. Leave any field blank to hide it. Your account email is not shared.</p>
+            {profileFields.map(([key,label,max])=><label key={key} className="form-label">{label}<input className="form-input" type={key==='website'?'url':'text'} maxLength={max} value={details[key]} onChange={event=>setDetails(prev=>({...prev,[key]:event.target.value}))} placeholder={key==='website'?'https://example.com':undefined}/></label>)}
+          </div>
           {/* Bio / Description Field */}
           <div style={{ marginBottom: '1.75rem' }}>
             <div
@@ -517,7 +549,7 @@ export default function EditProfileModal({
             </button>
             <button
               type="submit"
-              disabled={isLoading || isProcessingFile}
+              disabled={isLoading || isProcessingFile || coverBusy}
               className="btn btn-primary btn-sm"
               style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}
             >

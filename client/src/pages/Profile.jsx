@@ -4,10 +4,16 @@ import { Link } from 'react-router-dom';
 import { Mail, Calendar, Edit3, Trash2, BookOpen, Camera, Plus } from 'lucide-react';
 import ConfirmModal from '../components/ConfirmModal';
 import EditProfileModal from '../components/EditProfileModal';
+import { useQueryClient } from '@tanstack/react-query';
+import MyConnections from '../components/MyConnections';
+import ShareMenu from '../components/ShareMenu';
+import ProfileDetails from '../components/ProfileDetails';
+import ProfileCover from '../components/ProfileCover';
 import { usePosts, useDeletePost, useUpdateProfile, useDrafts } from '../hooks/useBlogApi';
 
 const Profile = () => {
   const { user, updateUser } = useAuth();
+  const queryClient = useQueryClient();
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [selectedPostId, setSelectedPostId] = useState(null);
   const [editProfileOpen, setEditProfileOpen] = useState(false);
@@ -29,6 +35,7 @@ const Profile = () => {
     const updatedUser = res?.data?.user || res?.data;
     if (updatedUser) {
       updateUser(updatedUser);
+      queryClient.invalidateQueries({queryKey:['public-profile',updatedUser.username]});
     }
     setEditProfileOpen(false);
   };
@@ -42,6 +49,8 @@ const Profile = () => {
 
   return (
     <div className="container" style={{ paddingTop: '3.5rem' }}>
+      <h1 className="my-profile-title">My Profile</h1>
+      <ProfileCover src={user?.coverPhoto} onEdit={()=>setEditProfileOpen(true)}/>
       {/* Profile Header Card */}
       <div
         className="card"
@@ -57,6 +66,7 @@ const Profile = () => {
         {/* Clickable Profile Avatar with Edit Badge */}
         <div
           style={{ position: 'relative', cursor: 'pointer' }}
+          role="button" tabIndex={0} aria-label="Change profile picture" onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setEditProfileOpen(true);}}}
           onClick={() => setEditProfileOpen(true)}
           title="Click to customize profile picture or avatar"
         >
@@ -122,7 +132,7 @@ const Profile = () => {
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
-              <h1 style={{ fontSize: '1.75rem' }}>{user?.username}</h1>
+              <h2 style={{ fontSize: '1.75rem' }}>{user?.displayName || user?.username}</h2>
               <span
                 className={`badge ${user?.role === 'ADMIN' ? 'badge-primary' : 'badge-success'}`}
               >
@@ -169,6 +179,12 @@ const Profile = () => {
             </div>
           </div>
 
+          <p className="public-profile-handle">@{user?.username}</p>
+          <ProfileDetails user={user}/>
+          <div className="public-profile-actions my-profile-actions">
+            <Link to={'/users/'+encodeURIComponent(user?.username||'')} className="btn btn-secondary btn-sm">View public profile</Link>
+            {user?.username && <ShareMenu path={'/users/'+encodeURIComponent(user.username)} title={(user.displayName||user.username)+' on DevLog'} />}
+          </div>
           {/* User Bio / Description */}
           {user?.bio ? (
             <p
@@ -206,6 +222,7 @@ const Profile = () => {
         </div>
       </div>
 
+      <MyConnections userId={user?._id}/>
       {/* Authored Posts Section */}
       <div>
         <div

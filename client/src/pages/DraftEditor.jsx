@@ -1,4 +1,5 @@
-import ArticleImage from '../components/ArticleImage';
+import ArticleCoverField from '../components/ArticleCoverField';
+import { uploadImage } from '../services/imageUpload';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save, Send, FileText, Loader2 } from 'lucide-react';
@@ -24,6 +25,9 @@ const DraftEditor = () => {
   const [content, setContent] = useState('');
   const [excerpt, setExcerpt] = useState('');
   const [coverImage, setCoverImage] = useState('');
+  const [coverUploading,setCoverUploading]=useState(false);
+  const [inlineUploading,setInlineUploading]=useState(false);
+  const imageUploading=coverUploading||inlineUploading;
   const [tagsInput, setTagsInput] = useState('');
   const [loaded, setLoaded] = useState(false);
   const [revision, setRevision] = useState(0);
@@ -154,6 +158,7 @@ const DraftEditor = () => {
     return () => { if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current); };
   }, [loaded, title, content, excerpt, coverImage, tagsInput, persistDraft]);
   const handlePublish = async () => {
+    if(imageUploading)return;
     setSaveError('');
     let savedDraftId = id || null;
     try {
@@ -197,11 +202,7 @@ const DraftEditor = () => {
           <label className="form-label" htmlFor="draft-excerpt">Excerpt (optional)</label>
           <textarea id="draft-excerpt" className="form-input" rows={2} maxLength={300} value={excerpt} onChange={(event) => { setExcerpt(event.target.value); setSaveError(''); }} placeholder="A short introduction for readers" />
         </div>
-        <div className="form-group">
-          <label className="form-label" htmlFor="draft-cover">Cover image URL (optional)</label>
-          <input id="draft-cover" className="form-input" type="url" value={coverImage} onChange={(event) => { setCoverImage(event.target.value); setSaveError(''); }} placeholder="https://example.com/cover.jpg" maxLength={500} />
-          {coverImage.trim() && <ArticleImage className="cover-image-preview" src={coverImage} alt="Article cover preview" loading="eager" />}
-        </div>
+        <ArticleCoverField value={coverImage} onChange={value=>{setCoverImage(value);setSaveError('');}} onBusyChange={setCoverUploading} disabled={publishDraft.isPending}/>
         <div className="form-group">
           <label className="form-label" htmlFor="draft-tags">Tags (comma separated)</label>
           <input id="draft-tags" className="form-input" value={tagsInput} onChange={(event) => { setTagsInput(event.target.value); setSaveError(''); }} placeholder="react, engineering, tutorials" />
@@ -218,14 +219,14 @@ const DraftEditor = () => {
         <AIWritingAssistant key={id || 'new'} content={content} onChange={(value) => { setContent(value); setSaveError(''); }} disabled={busy} />
         <div className="form-group">
           <label className="form-label" htmlFor="draft-content">Article content</label>
-          <MarkdownEditor value={content} onChange={(value) => { setContent(value); setSaveError(''); }} error={Boolean(saveError)} />
+          <MarkdownEditor value={content} onChange={(value) => { setContent(value); setSaveError(''); }} error={Boolean(saveError)} onImageUpload={uploadImage} onUploadBusyChange={setInlineUploading} />
         </div>
         <footer className="editor-action-bar" aria-label="Draft actions">
-          <button type="button" className="btn btn-secondary editor-action" onClick={handleSave} disabled={busy} aria-busy={createDraft.isPending || updateDraft.isPending}>
+          <button type="button" className="btn btn-secondary editor-action" onClick={handleSave} disabled={busy || imageUploading} aria-busy={createDraft.isPending || updateDraft.isPending}>
             {createDraft.isPending || updateDraft.isPending ? <Loader2 size={17} className="editor-action-spinner" aria-hidden="true" /> : <Save size={17} aria-hidden="true" />}
             <span>{createDraft.isPending || updateDraft.isPending ? 'Saving…' : 'Save draft'}</span>
           </button>
-          {isDraftOwner && <button type="button" className="btn btn-primary editor-action editor-primary-action" onClick={handlePublish} disabled={busy || title.trim().length < 3 || content.trim().length < 10} aria-busy={publishDraft.isPending}>
+          {isDraftOwner && <button type="button" className="btn btn-primary editor-action editor-primary-action" onClick={handlePublish} disabled={busy || imageUploading || title.trim().length < 3 || content.trim().length < 10} aria-busy={publishDraft.isPending}>
             {publishDraft.isPending ? <Loader2 size={17} className="editor-action-spinner" aria-hidden="true" /> : <Send size={17} aria-hidden="true" />}
             <span>{publishDraft.isPending ? 'Publishing…' : 'Publish article'}</span>
           </button>}

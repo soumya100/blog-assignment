@@ -4,18 +4,19 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { PenSquare, Save, ArrowLeft, Globe, AlertCircle, Image, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { PenSquare, Save, ArrowLeft, Globe, AlertCircle, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { usePost, useCreatePost, useUpdatePost } from '../hooks/useBlogApi';
 import MarkdownEditor from '../components/MarkdownEditor';
 import AIWritingAssistant from '../components/AIWritingAssistant';
 import MarkdownContent from '../components/MarkdownContent';
-import apiClient, { API_BASE_URL } from '../api/client';
+import { uploadImage } from '../services/imageUpload';
+import ArticleCoverField from '../components/ArticleCoverField';
 
 const postSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters').max(200, 'Title cannot exceed 200 characters'),
   content: z.string().min(10, 'Article content must be at least 10 characters'),
   excerpt: z.string().max(300, 'Excerpt cannot exceed 300 characters').optional(),
-  coverImage: z.string().url('Enter a valid image URL').or(z.literal('')).optional(),
+  coverImage: z.string().max(500).url('Enter a valid image URL').or(z.literal('')).optional(),
   seoTitle: z.string().max(70, 'SEO title cannot exceed 70 characters').optional(),
   seoDescription: z.string().max(160, 'SEO description cannot exceed 160 characters').optional(),
   canonicalUrl: z.string().url('Enter a valid canonical URL').or(z.literal('')).optional(),
@@ -35,7 +36,8 @@ const CreateEditPost = () => {
   const [content, setContent] = useState('');
   const [showPreview, setShowPreview] = useState(false);
   const [draftMessage, setDraftMessage] = useState('');
-  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [isUploadingImage,setIsUploadingImage]=useState(false);
+  const [inlineUploading,setInlineUploading]=useState(false);
 
   const {
     register,
@@ -118,61 +120,8 @@ const CreateEditPost = () => {
   }, [content, title, id, isEditing, existingPost, watch]);
 
 
-  const uploadImage = async (file) => {
-    if (!file) return '';
-    if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
-      throw new Error('Choose a JPEG, PNG, WebP or GIF image.');
-    }
-    if (file.size > 5 * 1024 * 1024) throw new Error('Images must be 5 MB or smaller.');
-
-    const dataUrl = await new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result);
-      reader.onerror = () => reject(new Error('Could not read the selected image.'));
-      reader.readAsDataURL(file);
-    });
-
-    let uploadData = dataUrl;
-    if (file.type !== 'image/gif' && typeof createImageBitmap === 'function') {
-      const bitmap = await createImageBitmap(file);
-      const sourceWidth = bitmap.width;
-      const sourceHeight = bitmap.height;
-      const scale = Math.min(1, 1920 / Math.max(sourceWidth, sourceHeight));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(sourceWidth * scale));
-      canvas.height = Math.max(1, Math.round(sourceHeight * scale));
-      const context = canvas.getContext('2d');
-      if (!context) throw new Error('Image editing is not supported in this browser.');
-      context.drawImage(bitmap, 0, 0, sourceWidth, sourceHeight, 0, 0, canvas.width, canvas.height);
-      uploadData = canvas.toDataURL(file.type === 'image/png' ? 'image/png' : file.type === 'image/webp' ? 'image/webp' : 'image/jpeg', 0.88);
-      bitmap.close?.();
-    }
-
-    const result = await apiClient.post('/uploads/image', { dataUrl: uploadData });
-    const relativeUrl = result.data?.url;
-    if (!relativeUrl) throw new Error('The server did not return an image URL.');
-    const apiOrigin = new URL(API_BASE_URL, window.location.origin).origin;
-    return new URL(relativeUrl, apiOrigin).toString();
-  };
-
-  const handleCoverUpload = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    setIsUploadingImage(true);
-    try {
-      const url = await uploadImage(file);
-      setValue('coverImage', url, { shouldDirty: true, shouldValidate: true });
-      setDraftMessage('Cover image uploaded');
-    } catch (error) {
-      setDraftMessage(error.message || 'Image upload failed');
-    } finally {
-      setIsUploadingImage(false);
-    }
-  };
-
-
   const onSubmit = async (values) => {
+    if(isUploadingImage||inlineUploading)return;
     const tags = (values.tagsInput || '').split(',').map((tag) => tag.trim()).filter(Boolean);
     const payload = {
       title: values.title.trim(),
@@ -235,16 +184,7 @@ const CreateEditPost = () => {
             <span className="field-hint">{(watch('excerpt') || '').length}/300 characters</span>
           </div>
 
-          <div className="form-group">
-            <label className="form-label" htmlFor="article-cover">Cover image URL</label>
-            <div className="cover-url-field"><Image size={16} /><input id="article-cover" type="url" className="form-input" placeholder="Paste an image URL or upload a file" {...register('coverImage')} /></div>
-            <label className="btn btn-secondary btn-sm" style={{ display: 'inline-flex', marginTop: '0.5rem', cursor: isUploadingImage ? 'wait' : 'pointer' }}>
-              {isUploadingImage ? 'Uploading image…' : 'Upload image (max 5 MB)'}
-              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={handleCoverUpload} disabled={isUploadingImage} hidden />
-            </label>
-            {errors.coverImage && <p className="field-error">{errors.coverImage.message}</p>}
-            {coverImage && !errors.coverImage && <ArticleImage className="cover-image-preview" src={coverImage} alt="Article cover preview" loading="eager" />}
-          </div>
+          <ArticleCoverField value={coverImage} onChange={value=>setValue('coverImage',value,{shouldDirty:true,shouldValidate:true})} onBusyChange={setIsUploadingImage} disabled={isSaving} error={errors.coverImage?.message}/>
 
           <div className="form-group">
             <label className="form-label" htmlFor="article-tags">Topics / tags</label>
@@ -279,7 +219,7 @@ const CreateEditPost = () => {
 
           <div className="form-group">
             <div className="editor-label-row"><label className="form-label">Article content</label><span className="field-hint">{wordCount} words · about {Math.max(1, Math.ceil(wordCount / 200))} min read</span></div>
-            <MarkdownEditor value={content} onChange={setContent} error={errors.content} onImageUpload={uploadImage} />
+            <MarkdownEditor value={content} onChange={setContent} error={errors.content} onImageUpload={uploadImage} onUploadBusyChange={setInlineUploading} />
             {errors.content && <p className="field-error"><AlertCircle size={12} />{errors.content.message}</p>}
           </div>
 
@@ -298,7 +238,7 @@ const CreateEditPost = () => {
             </button>
             <div className="editor-action-group">
               <button type="button" onClick={() => navigate(-1)} className="btn editor-action editor-cancel-action" disabled={isSaving}>Cancel</button>
-              <button type="submit" className="btn btn-primary editor-action editor-primary-action" disabled={isSaving || !content.trim()} aria-busy={isSaving}>
+              <button type="submit" className="btn btn-primary editor-action editor-primary-action" disabled={isSaving || isUploadingImage || inlineUploading || !content.trim()} aria-busy={isSaving}>
                 {isSaving ? <Loader2 className="editor-action-spinner" size={17} aria-hidden="true" /> : <Save size={17} aria-hidden="true" />}
                 <span>{isSaving ? 'Saving…' : isEditing ? 'Update article' : 'Publish article'}</span>
               </button>

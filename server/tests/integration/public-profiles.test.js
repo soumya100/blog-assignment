@@ -30,7 +30,7 @@ describe('Public profiles and mention suggestions',()=>{
   test('public profile exposes only public fields and published articles',async()=>{
     const result=await request(app).get('/api/v1/users/profile/Alice_dev');
     expect(result.status).toBe(200);
-    expect(Object.keys(result.body.data.user).sort()).toEqual(['_id','avatar','bio','createdAt','username'].sort());
+    expect(Object.keys(result.body.data.user).sort()).toEqual(['_id','avatar','bio','createdAt','username','displayName','headline','location','website','coverPhoto'].sort());
     expect(result.body.data.articles.map(item=>item.slug)).toEqual(['public-profile-post']);
     expect(result.body.data.stats.articles).toBe(1);
     expect(result.body.data.articles[0].content).toBeUndefined();
@@ -43,6 +43,45 @@ describe('Public profiles and mention suggestions',()=>{
     expect((await request(app).get(profile)).body.data.stats.followers).toBe(1);
     expect((await request(app).post(endpoint).set('Authorization','Bearer '+token).send({})).body.data.following).toBe(false);
     expect((await request(app).get(profile)).body.data.stats.followers).toBe(0);
+  });
+  test('profile details are optional, validated and only editable by the owner',async()=>{
+    const details={displayName:'Reader Name',headline:'Engineer',location:'Kolkata',website:'https://example.com/',bio:'My public description'};
+    const response=await request(app).patch('/api/v1/auth/profile').set('Authorization','Bearer '+token).send({...details,role:'ADMIN',userId:String(author._id)});
+    expect(response.status).toBe(200);
+    const own=await request(app).get('/api/v1/users/profile/reader_dev');
+    expect(own.body.data.user).toMatchObject(details);
+    expect((await request(app).get('/api/v1/users/profile/Alice_dev')).body.data.user.displayName).toBe('');
+    expect((await request(app).patch('/api/v1/auth/profile').set('Authorization','Bearer '+token).send({website:'javascript:alert(1)'})).status).toBe(400);
+    expect((await request(app).patch('/api/v1/auth/profile').set('Authorization','Bearer '+token).send({displayName:'x'.repeat(81)})).status).toBe(400);
+  });
+  test('owners can set and remove a stored profile banner, but cannot use arbitrary remote URLs',async()=>{
+    const path='/api/v1/auth/profile';
+    const coverPhoto='/uploads/profile-banner.png';
+    expect((await request(app).patch(path).send({coverPhoto})).status).toBe(401);
+    const saved=await request(app).patch(path).set('Authorization','Bearer '+token).send({coverPhoto});
+    expect(saved.status).toBe(200);
+    expect((await request(app).get('/api/v1/users/profile/reader_dev')).body.data.user.coverPhoto).toBe(coverPhoto);
+    for(const invalid of ['javascript:alert(1)','https://untrusted.example/banner.png','/uploads/../secret.png','data:image/png;base64,abc']){
+      expect((await request(app).patch(path).set('Authorization','Bearer '+token).send({coverPhoto:invalid})).status).toBe(400);
+    }
+    expect((await request(app).patch(path).set('Authorization','Bearer '+token).send({coverPhoto:''})).status).toBe(200);
+    expect((await request(app).get('/api/v1/users/profile/reader_dev')).body.data.user.coverPhoto).toBe('');
+  });
+  test('private connection lists show only the signed-in owner’s active connections',async()=>{
+    const Follow=require('../../src/models/AuthorFollow');
+    await Follow.create([{follower:reader._id,author:author._id},{follower:author._id,author:reader._id}]);
+    const disabled=await User.findOne({username:'Alice_disabled'});
+    await Follow.create({follower:disabled._id,author:reader._id});
+    const endpoint='/api/v1/users/me/connections/';
+    expect((await request(app).get(endpoint+'followers')).status).toBe(401);
+    for(const direction of ['followers','following']){
+      const result=await request(app).get(endpoint+direction).set('Authorization','Bearer '+token);
+      expect(result.status).toBe(200);
+      expect(result.body.data.pagination.total).toBe(1);
+      expect(result.body.data.people[0]).toMatchObject({username:'Alice_dev'});
+      expect(result.body.data.people[0].email).toBeUndefined();
+    }
+    expect((await request(app).get(endpoint+'followers?page=-1').set('Authorization','Bearer '+token)).status).toBe(400);
   });
   test('exact selected mixed-case mentions notify once and emails do not count',async()=>{
     const endpoint='/api/v1/posts/'+post._id+'/comments';

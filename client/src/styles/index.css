@@ -2838,3 +2838,46 @@ a.profile-avatar:hover { box-shadow: 0 0 0 2px var(--accent-primary); }
   .public-profile-header { padding: 1rem; }
   .public-profile-actions { width: 100%; }
 }
+
+/* Personal profile workspace and share picker */
+.my-profile-title { margin-bottom: 1.25rem; font-size: 1.8rem; }
+.profile-details-fields { display: grid; gap: .85rem; margin-bottom: 1.25rem; }
+.profile-details-fields label { display: grid; gap: .35rem; }
+.profile-personal-details { display: flex; flex-wrap: wrap; gap: .4rem .9rem; margin: .5rem 0; color: var(--text-secondary); font-size: .875rem; }
+.profile-personal-details p { flex-basis: 100%; overflow-wrap: anywhere; }
+.profile-personal-details span,.profile-personal-details a { display: inline-flex; align-items: center; gap: .3rem; overflow-wrap: anywhere; }
+.my-profile-actions { margin-top: .75rem; }
+.my-connections { padding: 1.25rem; margin-bottom: 2rem; }
+.my-connections h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.2rem; margin-bottom: .85rem; }
+.connection-switch { display: flex; gap: .5rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.connection-switch [aria-pressed=true] { border-color: var(--accent-primary); color: var(--accent-primary); background: var(--accent-glow); }
+.connection-list { list-style: none; padding: 0; margin: 0; }
+.connection-list li { display: flex; gap: .75rem; align-items: center; padding: .7rem 0; border-top: 1px solid var(--border-subtle); }
+.connection-list li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.connection-list small { display: block; color: var(--text-muted); }
+.share-menu-root { position: relative; max-width: 100%; }
+.share-menu-panel { position: absolute; z-index: 70; right: 0; top: calc(100% + .5rem); width: min(340px, calc(100vw - 32px)); padding: 1rem; display: grid; gap: .8rem; background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.22); }
+.share-menu-panel h3 { font-size: 1rem; }
+.share-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .4rem; }
+.share-option { display: flex; align-items: center; gap: .45rem; padding: .6rem; border: 1px solid var(--border-subtle); background: var(--bg-elevated); border-radius: 8px; font: inherit; font-size: .8rem; text-align: left; color: var(--text-primary); cursor: pointer; text-decoration: none; }
+.share-option svg { flex-shrink: 0; }
+.share-option:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+.share-option:focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 2px; }
+.share-menu-panel .form-label { display: grid; gap: .35rem; }
+.share-menu-panel input { min-width: 0; }
+@media(max-width:600px){ .share-menu-panel { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; max-height: 75vh; overflow-y: auto; } .connection-list li { flex-wrap: wrap; } .connection-list li > .btn { margin-inline-start: auto; } }
+
+/* Portal-based share panel avoids clipping inside backdrop-filter cards. */
+.share-menu-panel { position: fixed; top: 50%; right: auto; left: 50%; transform: translate(-50%,-50%); max-height: 85vh; overflow-y: auto; z-index: 1000; }
+@media(max-width:600px){ .share-menu-panel { top: auto; left: 16px; right: 16px; bottom: 16px; transform: none; max-height: 75vh; } }
+
+/* Shared cover images and upload controls */
+.image-upload-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.65rem 0;}
+.image-upload-actions .btn{min-height:40px;gap:.4rem;}
+.article-cover-field .field-hint{display:block;}
+.profile-cover-banner{width:100%;height:clamp(120px,24vw,250px);background:linear-gradient(120deg,var(--accent-primary),#182743 75%);position:relative;border-radius:12px;overflow:hidden;margin-bottom:1rem;border:1px solid var(--border-subtle);}
+.profile-cover-banner img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;}
+.profile-cover-edit{position:absolute;right:.8rem;bottom:.8rem;background:var(--bg-surface);}
+.profile-cover-editor{margin-bottom:1.5rem;}
+.profile-cover-editor h3{font-size:1rem;margin-bottom:.6rem;}
+.profile-cover-editor .profile-cover-banner{height:140px;}

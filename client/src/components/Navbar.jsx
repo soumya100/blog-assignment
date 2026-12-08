@@ -30,6 +30,7 @@ const libraryLinks = [
 ];
 
 const accountLinks = [
+  { to: '/profile', label: 'My Profile', description: 'Personal details and connections', icon: UserIcon },
   { to: '/import-export', label: 'Import / Export', description: 'Move your content and data', icon: Upload },
 ];
 
