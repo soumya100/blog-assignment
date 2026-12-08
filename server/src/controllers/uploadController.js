@@ -67,7 +67,7 @@ const uploadImage = async (req, res, next) => {
         return res.status(502).json({ success: false, message: 'Image storage provider rejected the upload' });
       }
 
-      if (!isAllowedProfileCover(payload.secure_url)) {
+      if (!payload.secure_url || !isAllowedProfileCover(payload.secure_url)) {
         return res.status(502).json({ success: false, message: 'Image storage returned an invalid asset URL' });
       }
 

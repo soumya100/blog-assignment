@@ -90,7 +90,7 @@ export default function EditProfileModal({
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
-    if (!file || isProcessingFile || coverBusy || isLoading) return;
+    if (!file || isProcessingFile || coverBusy || isLoading || mediaPending.current) return;
 
     if (!IMAGE_ACCEPT.split(',').includes(file.type)) {
       showError('Please select a valid image file (PNG, JPG, WebP)');
@@ -131,7 +131,8 @@ export default function EditProfileModal({
     try{
       const url=await uploadImage(file,{relative:true});
       // Persist only the banner; never resend a stale or sanitized OAuth avatar.
-      await onSaveMedia({coverPhoto:url});
+      const saved=await onSaveMedia({coverPhoto:url});
+      if(saved?.coverPhoto!==url)throw new Error('Cover photo was not confirmed by the server. Please retry.');
       originalCoverRef.current=url;setCoverPhoto(url);
       setMediaStatus('Cover picture saved.');
     }
