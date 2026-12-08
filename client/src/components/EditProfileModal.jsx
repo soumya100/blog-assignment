@@ -3,7 +3,7 @@ import { X, Upload, Check, RotateCcw, Sparkles, AlertCircle } from 'lucide-react
 import { PRESET_AVATARS, compressImageFile } from '../constants/avatars';
 import { extractErrorMessage } from '../hooks/useApi';
 import apiClient from '../api/client';
-import { uploadImage, IMAGE_ACCEPT } from '../services/imageUpload';
+import { uploadImage, IMAGE_ACCEPT, resolveUploadedImage } from '../services/imageUpload';
 import ProfileCover from './ProfileCover';
 
 export default function EditProfileModal({
@@ -80,7 +80,7 @@ export default function EditProfileModal({
 
   const handleFileChange = async (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file || isProcessingFile || coverBusy || isLoading) return;
 
     if (!IMAGE_ACCEPT.split(',').includes(file.type)) {
       showError('Please select a valid image file (PNG, JPG, WebP)');
@@ -99,7 +99,7 @@ export default function EditProfileModal({
       const uploadResult = await apiClient.post('/uploads/image', { dataUrl: compressedDataUrl });
       const uploadedAvatarUrl = uploadResult?.data?.url;
       if (typeof uploadedAvatarUrl !== 'string' || !uploadedAvatarUrl) throw new Error('Image upload did not return a valid URL');
-      setAvatar(uploadedAvatarUrl);
+      setAvatar(resolveUploadedImage(uploadedAvatarUrl,{relative:true}));
       // Preview the upload; persist all changes together on Save.
       // This avoids unexpectedly closing the form or saving incomplete details.
 
@@ -151,7 +151,7 @@ export default function EditProfileModal({
 
   // Determine current avatar type for badge
   const isDefaultAvatar = !avatar;
-  const isCustomUploaded = avatar && avatar.startsWith('data:image');
+  const isCustomUploaded = avatar && (/^\/uploads\//.test(avatar) || avatar.startsWith('https://res.cloudinary.com/'));
 
   if (!isOpen) return null;
 
@@ -225,9 +225,9 @@ export default function EditProfileModal({
               <h3>Cover picture</h3>
               <ProfileCover src={coverPhoto}/>
               <div className="image-upload-actions">
-                <input ref={coverInput} type="file" accept={IMAGE_ACCEPT} hidden aria-label="Choose profile cover picture" onChange={handleCoverFile} disabled={coverBusy||isLoading}/>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={()=>coverInput.current?.click()} disabled={coverBusy||isLoading}><Upload size={15}/> {coverBusy?'Uploading…':'Upload cover picture'}</button>
-                {coverPhoto&&<button type="button" className="btn btn-secondary btn-sm" disabled={coverBusy||isLoading} onClick={()=>setCoverPhoto('')}>Remove cover</button>}
+                <input ref={coverInput} type="file" accept={IMAGE_ACCEPT} hidden aria-label="Choose profile cover picture" onChange={handleCoverFile} disabled={coverBusy||isProcessingFile||isLoading}/>
+                <button type="button" className="btn btn-secondary btn-sm" onClick={()=>coverInput.current?.click()} disabled={coverBusy||isProcessingFile||isLoading}><Upload size={15}/> {coverBusy?'Uploading…':'Upload cover picture'}</button>
+                {coverPhoto&&<button type="button" className="btn btn-secondary btn-sm" disabled={coverBusy||isProcessingFile||isLoading} onClick={()=>setCoverPhoto('')}>Remove cover</button>}
               </div>
               <small className="field-hint">Public cover picture · up to 5 MB · wide images work best</small>
             </section>
@@ -444,7 +444,7 @@ export default function EditProfileModal({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  disabled={isProcessingFile || isLoading}
+                  disabled={isProcessingFile || coverBusy || isLoading}
                   className="btn btn-secondary btn-sm"
                 >
                   {isProcessingFile || isLoading ? 'Uploading Photo...' : 'Browse Local Files'}

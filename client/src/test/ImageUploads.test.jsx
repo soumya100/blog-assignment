@@ -1,0 +1,65 @@
+import React,{useState} from 'react';
+import {render,screen,fireEvent,act} from '@testing-library/react';
+import ArticleCoverField from '../components/ArticleCoverField';
+import MarkdownEditor from '../components/MarkdownEditor';
+import ProfileCover from '../components/ProfileCover';
+import {uploadImage,validateImageFile,resolveUploadedImage} from '../services/imageUpload';
+import apiClient from '../api/client';
+
+vi.mock('../api/client',()=>({default:{post:vi.fn()},API_BASE_URL:'/api/v1'}));
+const hosted='https://res.cloudinary.com/example/image/upload/diagram.png';
+const file=()=>new File(['fixture'],'diagram.png',{type:'image/png'});
+describe('Article and profile image uploads',()=>{
+  beforeEach(()=>{apiClient.post.mockReset();apiClient.post.mockResolvedValue({data:{url:hosted}});vi.stubGlobal('createImageBitmap',undefined);});
+  afterEach(()=>vi.unstubAllGlobals());
+  test.each([{type:'image/svg+xml',size:1},{type:'image/png',size:0},{type:'image/png',size:5242881}])('rejects unsupported or invalid file %j',input=>expect(()=>validateImageFile(input)).toThrow());
+  test('uploads an image to the existing authenticated API',async()=>{
+    expect(await uploadImage(file())).toBe(hosted);
+    expect(apiClient.post).toHaveBeenCalledWith('/uploads/image',{dataUrl:expect.stringMatching(/^data:image\/png;base64,/)});
+  });
+  test('only accepts trusted storage responses',()=>{
+    expect(resolveUploadedImage('/uploads/test.png',{relative:true})).toBe('/uploads/test.png');
+    expect(()=>resolveUploadedImage('https://evil.test/file.png')).toThrow();
+    expect(()=>resolveUploadedImage('/uploads/../secret.png')).toThrow();
+  });
+  test('cover field preserves URL entry, uploads, previews and removes a cover',async()=>{
+    function Harness(){const [value,setValue]=useState('');return <ArticleCoverField value={value} onChange={setValue}/>;}
+    render(<Harness/>);
+    fireEvent.change(screen.getByLabelText('Cover image (optional)'),{target:{value:'https://example.test/old.png'}});
+    expect(screen.getByRole('img',{name:'Article cover preview'})).toHaveAttribute('src','https://example.test/old.png');
+    fireEvent.change(screen.getByLabelText('Choose article cover file'),{target:{files:[file()]}});
+    await screen.findByText('Cover uploaded. Save your article to keep it.');
+    expect(screen.getByRole('img',{name:'Article cover preview'})).toHaveAttribute('src',hosted);
+    fireEvent.click(screen.getByRole('button',{name:'Remove'}));
+    expect(screen.getByLabelText('Cover image (optional)')).toHaveValue('');
+  });
+  test('failed cover upload leaves previous image unchanged',async()=>{
+    apiClient.post.mockRejectedValueOnce(new Error('Storage unavailable'));
+    render(<ArticleCoverField value="https://example.test/old.png" onChange={vi.fn()}/>);
+    fireEvent.change(screen.getByLabelText('Choose article cover file'),{target:{files:[file()]}});
+    expect(await screen.findByRole('alert')).toHaveTextContent('Storage unavailable');
+    expect(screen.getByRole('img',{name:'Article cover preview'})).toHaveAttribute('src','https://example.test/old.png');
+  });
+  test('inline upload retains newer text typed while awaiting storage',async()=>{
+    let resolve;
+    const uploader=vi.fn(()=>new Promise(done=>{resolve=done;}));
+    function Harness(){const [value,setValue]=useState('Original');return <MarkdownEditor value={value} onChange={setValue} onImageUpload={uploader}/>;}
+    render(<Harness/>);
+    fireEvent.click(screen.getByRole('button',{name:'Upload image'}));
+    fireEvent.change(screen.getByLabelText('Choose inline article image'),{target:{files:[file()]}});
+    const editor=screen.getByRole('textbox',{name:'Article content'});
+    fireEvent.change(editor,{target:{value:'Original with new content'}});
+    await act(async()=>resolve(hosted));
+    expect(editor).toHaveValue('Original with new content![diagram]('+hosted+')');
+  });
+  test('cover banner can recover after a failed image and exposes edit action only to owner UI',()=>{
+    const change=vi.fn();
+    const {rerender}=render(<ProfileCover src={hosted} onEdit={change}/>);
+    fireEvent.click(screen.getByRole('button',{name:'Change cover picture'}));expect(change).toHaveBeenCalledTimes(1);
+    fireEvent.error(screen.getByRole('img',{name:'Profile cover picture'}));
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    rerender(<ProfileCover src={hosted+'?v=2'}/>);
+    expect(screen.getByRole('img',{name:'Profile cover picture'})).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+});

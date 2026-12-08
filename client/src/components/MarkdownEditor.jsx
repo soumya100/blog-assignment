@@ -41,6 +41,8 @@ const MarkdownEditor = ({ value = '', onChange, error, onImageUpload, onUploadBu
   const [imageUrlError, setImageUrlError] = useState('');
   const imageSelection = useRef(null);
   const uploadPending=useRef(false);
+  const mounted=useRef(true);
+  React.useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   const latest=useRef({value,onChange});
   latest.current={value,onChange};
   const wordCount = value.trim() ? value.trim().split(/\s+/).length : 0;
@@ -86,6 +88,7 @@ const MarkdownEditor = ({ value = '', onChange, error, onImageUpload, onUploadBu
     try{
       const url=normalizeArticleImageUrl(await onImageUpload(file));
       if(!url)throw new Error('Invalid uploaded image URL.');
+      if(!mounted.current)return;
       const current=latest.current.value;
       const start=position?.value===current?position.start:current.length;
       const end=position?.value===current?position.end:start;
@@ -96,7 +99,7 @@ const MarkdownEditor = ({ value = '', onChange, error, onImageUpload, onUploadBu
       latest.current.onChange(next);
       requestAnimationFrame(()=>{textareaRef.current?.focus();textareaRef.current?.setSelectionRange(start+markdown.length,start+markdown.length);});
     }catch(error){toast.error(error.message||'Image upload failed. Please try again.');}
-    finally{uploadPending.current=false;setUploadingImage(false);onUploadBusyChange?.(false);}
+    finally{uploadPending.current=false;if(mounted.current){setUploadingImage(false);onUploadBusyChange?.(false);}}
   };
 
   return (
