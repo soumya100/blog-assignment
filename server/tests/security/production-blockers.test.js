@@ -184,10 +184,14 @@ describe('production image storage', () => {
       CLOUDINARY_API_KEY: 'test-api-key',
       CLOUDINARY_API_SECRET: 'test-api-secret',
     });
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ secure_url: 'https://res.cloudinary.com/test-cloud/image/upload/v1/blog-platform/test.png' }),
-    });
+    let delivered;
+    const fetchMock = vi.fn()
+      .mockImplementationOnce(async (_url, options) => {
+        const public_id = 'blog-platform/' + options.body.get('public_id');
+        delivered = 'https://res.cloudinary.com/test-cloud/image/upload/v1/' + public_id + '.png';
+        return { ok: true, json: async () => ({ secure_url: delivered, type:'upload', resource_type:'image', public_id, version:1, format:'png' }) };
+      })
+      .mockResolvedValueOnce(new Response(null, {status:206,headers:{'content-type':'image/png'}}));
     vi.stubGlobal('fetch', fetchMock);
 
     const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]).toString('base64');
@@ -196,11 +200,30 @@ describe('production image storage', () => {
 
     await uploadImage(req, res, (error) => { throw error; });
 
-    expect(fetchMock).toHaveBeenCalledOnce();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(fetchMock.mock.calls[0][0]).toBe('https://api.cloudinary.com/v1_1/test-cloud/image/upload');
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toMatch(/^Basic /);
     expect(res.statusCode).toBe(201);
-    expect(res.body.data.url).toBe('https://res.cloudinary.com/test-cloud/image/upload/v1/blog-platform/test.png');
+    expect(fetchMock.mock.calls[0][1].body.get('access_control')).toBe('[{"access_type":"anonymous"}]');
+    expect(fetchMock.mock.calls[1][0]).toBe(delivered);
+    expect(fetchMock.mock.calls[1][1]).toMatchObject({credentials:'omit',redirect:'error',method:'GET'});
+    expect(fetchMock.mock.calls[1][1].headers).not.toHaveProperty('Authorization');
+    expect(res.body.data.url).toBe(delivered);
+  });
+
+  it.each([401,403,404,200])('rejects a CDN response that is not a publicly delivered image (%s)', async status => {
+    Object.assign(env,{ NODE_ENV:'production', CLOUDINARY_CLOUD_NAME:'test-cloud', CLOUDINARY_API_KEY:'test-api-key', CLOUDINARY_API_SECRET:'test-api-secret' });
+    const fetchMock=vi.fn().mockImplementationOnce(async (_url,options)=>{
+      const public_id=options.body.get('public_id');
+      return {ok:true,json:async()=>({secure_url:'https://res.cloudinary.com/test-cloud/image/upload/v1/'+public_id+'.png',public_id,version:1,format:'png',type:'upload',resource_type:'image'})};
+    }).mockResolvedValueOnce(new Response(null,{status,headers:{'content-type':'text/html'}}));
+    vi.stubGlobal('fetch',fetchMock);
+    const req={body:{dataUrl:'data:image/png;base64,'+Buffer.from([137,80,78,71,13,10,26,10]).toString('base64')}};
+    const res=makeResponse();
+    await uploadImage(req,res,error=>{throw error;});
+    expect(res.statusCode).toBe(502);
+    expect(res.body.data).toBeUndefined();
+    expect(res.body.message).toContain('public delivery is unavailable');
   });
 
   it('fails closed when Cloudinary rejects an upload and never writes to local disk', async () => {

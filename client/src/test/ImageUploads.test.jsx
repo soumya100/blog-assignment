@@ -26,6 +26,10 @@ describe('Article and profile image uploads',()=>{
     expect(resolveUploadedImage('/uploads/test.png',{relative:true})).toBe('/uploads/test.png');
     expect(()=>resolveUploadedImage('https://evil.test/file.png')).toThrow();
     expect(()=>resolveUploadedImage('/uploads/../secret.png')).toThrow();
+    expect(()=>resolveUploadedImage('https://res.cloudinary.com/example/image/authenticated/diagram.png')).toThrow();
+    expect(()=>resolveUploadedImage('https://res.cloudinary.com/example/image/private/diagram.png')).toThrow();
+    expect(()=>resolveUploadedImage(hosted+'?__cld_token__=temporary')).toThrow();
+    expect(()=>resolveUploadedImage('https://res.cloudinary.com/example/image/upload/s--sig--/diagram.png')).toThrow();
   });
   test('article cover previews a selected file while storage is pending',async()=>{
     let finish;

@@ -2,7 +2,7 @@ const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
 const env = require('../config/env');
-const { isAllowedProfileCover } = require('../utils/publicUser');
+const { getPublicUploadUrl, verifyPublicDelivery } = require('../services/publicImageDelivery');
 
 const MIME_EXTENSIONS = Object.freeze({
   'image/jpeg': '.jpg',
@@ -50,6 +50,9 @@ const uploadImage = async (req, res, next) => {
       form.append('public_id', filename.slice(0, -extension.length));
       form.append('folder', 'blog-platform');
       form.append('overwrite', 'false');
+      // The upload endpoint authenticates the writer; the resulting asset is public.
+      // No token-based or time-limited access rules for blog/profile images.
+      form.append('access_control', JSON.stringify([{ access_type: 'anonymous' }]));
 
       const credentials = Buffer.from(`${env.CLOUDINARY_API_KEY}:${env.CLOUDINARY_API_SECRET}`).toString('base64');
       const uploadUrl = `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/image/upload`;
@@ -67,14 +70,20 @@ const uploadImage = async (req, res, next) => {
         return res.status(502).json({ success: false, message: 'Image storage provider rejected the upload' });
       }
 
-      if (!payload.secure_url || !isAllowedProfileCover(payload.secure_url)) {
-        return res.status(502).json({ success: false, message: 'Image storage returned an invalid asset URL' });
+      const url = getPublicUploadUrl(payload, env.CLOUDINARY_CLOUD_NAME, filename.slice(0, -extension.length));
+      if (!url) {
+        return res.status(502).json({ success: false, message: 'Image storage returned an invalid or restricted asset URL' });
+      }
+      // Upload success alone does not prove anonymous CDN delivery. Do not save
+      // a link that requires credentials, is restricted, or returns an error page.
+      if (!await verifyPublicDelivery(url)) {
+        return res.status(502).json({ success: false, message: 'Image uploaded but public delivery is unavailable. Check Cloudinary public access settings and retry.' });
       }
 
       return res.status(201).json({
         success: true,
         message: 'Image uploaded',
-        data: { url: new URL(payload.secure_url).toString(), mimeType, size: buffer.length },
+        data: { url, mimeType, size: buffer.length },
       });
     }
 
