@@ -17,6 +17,11 @@ describe('Article and profile image uploads',()=>{
     expect(await uploadImage(file())).toBe(hosted);
     expect(apiClient.post).toHaveBeenCalledWith('/uploads/image',{dataUrl:expect.stringMatching(/^data:image\/png;base64,/)});
   });
+  test('optional image optimization failure falls back to the original file',async()=>{
+    vi.stubGlobal('createImageBitmap',vi.fn(async()=>{throw new Error('Browser decoder failed');}));
+    expect(await uploadImage(file())).toBe(hosted);
+    expect(apiClient.post).toHaveBeenCalledWith('/uploads/image',{dataUrl:expect.stringMatching(/^data:image\\/png;base64,/)});
+  });
   test('only accepts trusted storage responses',()=>{
     expect(resolveUploadedImage('/uploads/test.png',{relative:true})).toBe('/uploads/test.png');
     expect(()=>resolveUploadedImage('https://evil.test/file.png')).toThrow();

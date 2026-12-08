@@ -272,6 +272,28 @@ describe('Authentication Integration Tests', () => {
     expect((await User.findById(user._id)).avatar).toBe(legacyAvatar);
   });
 
+  test('Google profile photo survives cover upload, profile save and session reload', async () => {
+    const regRes = await request(app).post('/api/v1/auth/register').send(validUser);
+    const token=regRes.body.data.accessToken;
+    const avatar='https://lh3.googleusercontent.com/a/test-avatar=s96-c';
+    await User.updateOne({_id:regRes.body.data.user._id},{$set:{avatar,googleId:'google-profile-fixture'}});
+    const png='iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j2ioAAAAASUVORK5CYII=';
+    const uploaded=await request(app).post('/api/v1/uploads/image').set('Authorization','Bearer '+token).send({dataUrl:'data:image/png;base64,'+png});
+    expect(uploaded.status).toBe(201);
+    const coverPhoto=uploaded.body.data.url;
+    const saved=await request(app).patch('/api/v1/auth/profile').set('Authorization','Bearer '+token).send({coverPhoto});
+    expect(saved.status).toBe(200);
+    expect(saved.body.data.user).toMatchObject({avatar,coverPhoto});
+    const reload=await request(app).get('/api/v1/auth/me').set('Authorization','Bearer '+token);
+    expect(reload.status).toBe(200);
+    expect(reload.body.data.user).toMatchObject({avatar,coverPhoto});
+    expect(reload.headers['cache-control']).toContain('no-store');
+    const publicProfile=await request(app).get('/api/v1/users/profile/'+regRes.body.data.user.username);
+    expect(publicProfile.body.data.user).toMatchObject({avatar,coverPhoto});
+    const removed=await request(app).patch('/api/v1/auth/profile').set('Authorization','Bearer '+token).send({coverPhoto:''});
+    expect(removed.body.data.user).toMatchObject({avatar,coverPhoto:''});
+  });
+
   test('profile photo can be uploaded first and then saved as a compact URL', async () => {
     const regRes = await request(app).post('/api/v1/auth/register').send(validUser);
     const token = regRes.body.data.accessToken;

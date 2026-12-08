@@ -1,5 +1,5 @@
 const { z } = require('zod');
-const { isAllowedProfileCover } = require('../utils/publicUser');
+const { isAllowedProfileCover, isAllowedAvatar } = require('../utils/publicUser');
 
 const registerSchema = z.object({
   username: z
@@ -85,16 +85,9 @@ const updateProfileSchema = z.object({
     catch { return false; }
   }, 'Enter a valid HTTPS website URL').optional(),
   bio: z.string().max(250, 'Bio cannot exceed 250 characters').optional().nullable(),
-  avatar: z.string().max(500, 'Avatar URL cannot exceed 500 characters').refine((value) => {
-    if (!value) return true;
-    if (/^\/uploads\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp|gif)$/i.test(value)) return true;
-    try {
-      const url = new URL(value);
-      return url.protocol === 'https:' && ['res.cloudinary.com', 'api.dicebear.com'].includes(url.hostname.toLowerCase()) && !url.username && !url.password;
-    } catch (_) {
-      return false;
-    }
-  }, 'Avatar must be an HTTPS URL or local upload path').optional().nullable(),
+  avatar: z.string().trim().max(500, 'Avatar URL cannot exceed 500 characters')
+    .refine(value => !value || isAllowedAvatar(value), 'Choose an allowed avatar or upload a photo')
+    .optional().nullable(),
 });
 
 module.exports = {
