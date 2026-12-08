@@ -48,6 +48,7 @@ router.use('/analytics', analyticsRoutes);
 router.use('/newsletter', newsletterRoutes);
 router.use('/library', contentCollectionRoutes);
 router.use('/mentions', mentionRoutes);
+router.use('/users', require('./publicUserRoutes'));
 router.use('/ai', aiRoutes);
 
 module.exports = router;
