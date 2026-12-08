@@ -8,12 +8,13 @@ import { UserAvatar } from '../components/PublicIdentity';
 import SEO from '../components/SEO';
 import ShareMenu from '../components/ShareMenu';
 import ProfileDetails from '../components/ProfileDetails';
+import ProfileCover from '../components/ProfileCover';
 
 export default function PublicProfile() {
   const { username } = useParams();
-  return <ProfileDetails key={username} username={username}/>;
+  return <PublicProfileDetails key={username} username={username}/>;
 }
-function ProfileDetails({ username }) {
+function PublicProfileDetails({ username }) {
   const { user, isAuthenticated } = useAuth();
   const client = useQueryClient();
   const [page,setPage] = useState(1);
@@ -43,6 +44,7 @@ function ProfileDetails({ username }) {
   return <section className="container-narrow public-profile-page">
     <SEO title={profile.user.username+' — Developer profile'} description={profile.user.bio||'Explore published articles by '+profile.user.username} noIndex/>
     <Link to="/" className="profile-back"><ArrowLeft size={16}/> Explore articles</Link>
+    <ProfileCover src={profile.user.coverPhoto}/>
     <header className="card public-profile-header">
       <UserAvatar user={profile.user} linked={false} className="public-profile-avatar"/>
       <div className="public-profile-info"><h1>{profile.user.displayName||profile.user.username}</h1><p className="public-profile-handle">@{profile.user.username}</p><ProfileDetails user={profile.user}/><p>{profile.user.bio||'No bio added yet.'}</p><small>Joined {new Date(profile.user.createdAt).toLocaleDateString(undefined,{month:'long',year:'numeric'})}</small></div>

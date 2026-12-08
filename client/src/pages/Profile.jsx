@@ -8,6 +8,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import MyConnections from '../components/MyConnections';
 import ShareMenu from '../components/ShareMenu';
 import ProfileDetails from '../components/ProfileDetails';
+import ProfileCover from '../components/ProfileCover';
 import { usePosts, useDeletePost, useUpdateProfile, useDrafts } from '../hooks/useBlogApi';
 
 const Profile = () => {
@@ -49,6 +50,7 @@ const Profile = () => {
   return (
     <div className="container" style={{ paddingTop: '3.5rem' }}>
       <h1 className="my-profile-title">My Profile</h1>
+      <ProfileCover src={user?.coverPhoto} onEdit={()=>setEditProfileOpen(true)}/>
       {/* Profile Header Card */}
       <div
         className="card"
@@ -64,6 +66,7 @@ const Profile = () => {
         {/* Clickable Profile Avatar with Edit Badge */}
         <div
           style={{ position: 'relative', cursor: 'pointer' }}
+          role="button" tabIndex={0} aria-label="Change profile picture" onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setEditProfileOpen(true);}}}
           onClick={() => setEditProfileOpen(true)}
           title="Click to customize profile picture or avatar"
         >

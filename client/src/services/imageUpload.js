@@ -1,0 +1,46 @@
+import apiClient, { API_BASE_URL } from '../api/client';
+export const IMAGE_ACCEPT='image/jpeg,image/png,image/webp,image/gif';
+export const MAX_IMAGE_BYTES=5*1024*1024;
+export function validateImageFile(file){
+  if(!file||!IMAGE_ACCEPT.split(',').includes(file.type))throw new Error('Choose a JPEG, PNG, WebP or GIF image.');
+  if(!file.size||file.size>MAX_IMAGE_BYTES)throw new Error('Choose a nonempty image no larger than 5 MB.');
+}
+export function resolveUploadedImage(value,{relative=false}={}){
+  if(typeof value!=='string'||!value||value.length>500)throw new Error('Invalid image URL returned by storage.');
+  if(/^\/uploads\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp|gif)$/i.test(value)){
+    if(relative)return value;
+    const base=new URL(API_BASE_URL,window.location.origin);
+    // Local Vite proxies /uploads; absolute API deployments use their own origin.
+    return new URL(value,base.origin).href;
+  }
+  const url=new URL(value);
+  if(url.protocol!=='https:'||url.hostname!=='res.cloudinary.com'||url.username||url.password||url.port)throw new Error('Invalid image URL returned by storage.');
+  return url.href;
+}
+export async function uploadImage(file,{relative=false,maxDimension=1920}={}){
+  validateImageFile(file);
+  let dataUrl=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(new Error('Could not read selected image.'));
+    reader.onabort=()=>reject(new Error('Image read cancelled.'));
+    reader.readAsDataURL(file);
+  });
+  if(file.type!=='image/gif'&&typeof createImageBitmap==='function'){
+    const bitmap=await createImageBitmap(file);
+    try{
+      const scale=Math.min(1,maxDimension/Math.max(bitmap.width,bitmap.height));
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+      canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      const ctx=canvas.getContext('2d');
+      if(!ctx)throw new Error('Image processing unavailable.');
+      ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+      const optimized=canvas.toDataURL(file.type,0.88);
+      // Resizing must not increase the original transfer size.
+      if(optimized.startsWith('data:image/')&&optimized.length<dataUrl.length)dataUrl=optimized;
+    }finally{bitmap.close?.();}
+  }
+  const result=await apiClient.post('/uploads/image',{dataUrl});
+  return resolveUploadedImage(result.data?.url,{relative});
+}

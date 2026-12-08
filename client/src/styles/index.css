@@ -2870,3 +2870,14 @@ a.profile-avatar:hover { box-shadow: 0 0 0 2px var(--accent-primary); }
 /* Portal-based share panel avoids clipping inside backdrop-filter cards. */
 .share-menu-panel { position: fixed; top: 50%; right: auto; left: 50%; transform: translate(-50%,-50%); max-height: 85vh; overflow-y: auto; z-index: 1000; }
 @media(max-width:600px){ .share-menu-panel { top: auto; left: 16px; right: 16px; bottom: 16px; transform: none; max-height: 75vh; } }
+
+/* Shared cover images and upload controls */
+.image-upload-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.65rem 0;}
+.image-upload-actions .btn{min-height:40px;gap:.4rem;}
+.article-cover-field .field-hint{display:block;}
+.profile-cover-banner{width:100%;height:clamp(120px,24vw,250px);background:linear-gradient(120deg,var(--accent-primary),#182743 75%);position:relative;border-radius:12px;overflow:hidden;margin-bottom:1rem;border:1px solid var(--border-subtle);}
+.profile-cover-banner img{display:block;width:100%;height:100%;object-fit:cover;object-position:center;}
+.profile-cover-edit{position:absolute;right:.8rem;bottom:.8rem;background:var(--bg-surface);}
+.profile-cover-editor{margin-bottom:1.5rem;}
+.profile-cover-editor h3{font-size:1rem;margin-bottom:.6rem;}
+.profile-cover-editor .profile-cover-banner{height:140px;}

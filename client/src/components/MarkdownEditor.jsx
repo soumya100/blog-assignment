@@ -30,7 +30,7 @@ const toolbar = [
   { label: 'Link', icon: LinkIcon, before: '[', after: '](https://example.com)', placeholder: 'link text' },
 ];
 
-const MarkdownEditor = ({ value = '', onChange, error, onImageUpload }) => {
+const MarkdownEditor = ({ value = '', onChange, error, onImageUpload, onUploadBusyChange }) => {
   const textareaRef = useRef(null);
   const [preview, setPreview] = useState(false);
   const imageInputRef = useRef(null);
@@ -40,6 +40,9 @@ const MarkdownEditor = ({ value = '', onChange, error, onImageUpload }) => {
   const [imageUrl, setImageUrl] = useState('');
   const [imageUrlError, setImageUrlError] = useState('');
   const imageSelection = useRef(null);
+  const uploadPending=useRef(false);
+  const latest=useRef({value,onChange});
+  latest.current={value,onChange};
   const wordCount = value.trim() ? value.trim().split(/\s+/).length : 0;
 
   const applyFormat = (format) => {
@@ -75,24 +78,25 @@ const MarkdownEditor = ({ value = '', onChange, error, onImageUpload }) => {
     });
   };
 
-  const insertImage = async (event) => {
-    const file = event.target.files && event.target.files[0];
-    event.target.value = '';
-    if (!file || !onImageUpload) return;
-    setUploadingImage(true);
-    try {
-      const url = await onImageUpload(file);
-      const input = textareaRef.current;
-      if (input) {
-        const start = input.selectionStart;
-        const end = input.selectionEnd;
-        const altText = file.name.replace(/\.[^/.]+$/, '').replace(/[\[\]]/g, '');
-        const markdown = '![' + altText + '](' + url + ')';
-        onChange(value.slice(0, start) + markdown + value.slice(end));
-        requestAnimationFrame(() => { input.focus(); input.setSelectionRange(start + markdown.length, start + markdown.length); });
-      }
-    } catch (error) { toast.error(error.response?.data?.message || error.message || 'Image upload failed. Please try again.'); }
-    finally { setUploadingImage(false); }
+  const insertImage = async event=>{
+    const file=event.target.files?.[0];event.target.value='';
+    if(!file||!onImageUpload||uploadPending.current)return;
+    uploadPending.current=true;setUploadingImage(true);onUploadBusyChange?.(true);
+    const position=imageSelection.current;
+    try{
+      const url=normalizeArticleImageUrl(await onImageUpload(file));
+      if(!url)throw new Error('Invalid uploaded image URL.');
+      const current=latest.current.value;
+      const start=position?.value===current?position.start:current.length;
+      const end=position?.value===current?position.end:start;
+      const alt=(file.name.replace(/\.[^/.]+$/,'').replace(/[\[\]\r\n\\]/g,'').slice(0,120)||'Image');
+      const markdown='!['+alt+']('+url.replace(/\(/g,'%28').replace(/\)/g,'%29')+')';
+      const next=current.slice(0,start)+markdown+current.slice(end);
+      if(next.length>200000)throw new Error('Article content limit reached.');
+      latest.current.onChange(next);
+      requestAnimationFrame(()=>{textareaRef.current?.focus();textareaRef.current?.setSelectionRange(start+markdown.length,start+markdown.length);});
+    }catch(error){toast.error(error.message||'Image upload failed. Please try again.');}
+    finally{uploadPending.current=false;setUploadingImage(false);onUploadBusyChange?.(false);}
   };
 
   return (
@@ -141,8 +145,8 @@ const MarkdownEditor = ({ value = '', onChange, error, onImageUpload }) => {
             </button>
           ))}
           <span className="markdown-toolbar-divider" aria-hidden="true" />
-          {onImageUpload && <><button type="button" className="markdown-tool" title="Upload image" aria-label="Upload image" disabled={preview || uploadingImage} onClick={() => imageInputRef.current && imageInputRef.current.click()}><ImagePlus size={16} /></button><input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={insertImage} hidden /></>}
-          <button type="button" className="markdown-tool" title="Insert image URL" aria-label="Insert image URL" aria-expanded={showImageUrl} disabled={preview} onClick={() => {
+          {onImageUpload && <><button type="button" className="markdown-tool" title="Upload image" aria-label="Upload image" disabled={preview || uploadingImage} onClick={() => { const input=textareaRef.current; imageSelection.current={value,start:input?.selectionStart??value.length,end:input?.selectionEnd??value.length}; imageInputRef.current?.click(); }}><ImagePlus size={16} /></button><input ref={imageInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={insertImage} aria-label="Choose inline article image" hidden /></>}
+          <button type="button" className="markdown-tool" title="Insert image URL" aria-label="Insert image URL" aria-expanded={showImageUrl} disabled={preview || uploadingImage} onClick={() => {
             const input = textareaRef.current;
             imageSelection.current = { value, start: input?.selectionStart ?? value.length, end: input?.selectionEnd ?? value.length };
             setShowImageUrl((current) => !current);
