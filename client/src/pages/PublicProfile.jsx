@@ -1,11 +1,13 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { UserPlus, UserCheck, Share2, BookOpen, Users, ArrowLeft, Loader2 } from 'lucide-react';
+import { UserPlus, UserCheck, BookOpen, Users, ArrowLeft, Loader2 } from 'lucide-react';
 import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { UserAvatar } from '../components/PublicIdentity';
 import SEO from '../components/SEO';
+import ShareMenu from '../components/ShareMenu';
+import ProfileDetails from '../components/ProfileDetails';
 
 export default function PublicProfile() {
   const { username } = useParams();
@@ -31,11 +33,11 @@ function ProfileDetails({ username }) {
       const response=await apiClient.post('/community/authors/'+encodeURIComponent(id)+'/follow',{});
       client.setQueryData(['public-follow',id,user?._id||'anonymous'],response.data);
       client.invalidateQueries({queryKey:['public-profile',username]});
+      client.invalidateQueries({queryKey:['my-connections',user?._id]});
       setNotice(response.data.following?'You are now following this author.':'Author unfollowed.');
     } catch(error){setNotice(error.message||'Unable to update follow status.');}
     finally{pending.current=false;setBusy(false);}
   };
-  const share=async()=>{try{await navigator.clipboard.writeText(window.location.href);setNotice('Profile link copied.');}catch{setNotice('Copy the profile URL from your address bar.');}};
   if(query.isPending)return <section className="container-narrow public-profile-page"><SEO title="Loading profile" noIndex/><p role="status">Loading profile…</p></section>;
   if(query.isError||!profile)return <section className="container-narrow public-profile-page"><SEO title="Profile unavailable" noIndex/><h1>{query.error?.status===404?'Profile not found':'Profile unavailable'}</h1><p>This profile may no longer be available.</p><button className="btn btn-secondary" onClick={()=>query.refetch()}>Try again</button> <Link to="/">Explore articles</Link></section>;
   return <section className="container-narrow public-profile-page">
@@ -43,10 +45,10 @@ function ProfileDetails({ username }) {
     <Link to="/" className="profile-back"><ArrowLeft size={16}/> Explore articles</Link>
     <header className="card public-profile-header">
       <UserAvatar user={profile.user} linked={false} className="public-profile-avatar"/>
-      <div className="public-profile-info"><h1>{profile.user.username}</h1><p className="public-profile-handle">@{profile.user.username}</p><p>{profile.user.bio||'No bio added yet.'}</p><small>Joined {new Date(profile.user.createdAt).toLocaleDateString(undefined,{month:'long',year:'numeric'})}</small></div>
+      <div className="public-profile-info"><h1>{profile.user.displayName||profile.user.username}</h1><p className="public-profile-handle">@{profile.user.username}</p><ProfileDetails user={profile.user}/><p>{profile.user.bio||'No bio added yet.'}</p><small>Joined {new Date(profile.user.createdAt).toLocaleDateString(undefined,{month:'long',year:'numeric'})}</small></div>
       <div className="public-profile-actions">
         {own?<Link className="btn btn-secondary" to="/profile">Edit my profile</Link>:isAuthenticated?<button type="button" className={'btn '+(follow.data?.following?'btn-secondary':'btn-primary')} onClick={toggle} disabled={busy||follow.isPending||follow.isError}>{busy?<Loader2 className="spin" size={16}/>:follow.data?.following?<UserCheck size={16}/>:<UserPlus size={16}/>} {busy?'Updating…':follow.data?.following?'Unfollow':'Follow'}</button>:<Link to="/login" className="btn btn-primary"><UserPlus size={16}/> Sign in to follow</Link>}
-        <button type="button" className="btn btn-secondary" onClick={share}><Share2 size={16}/> Share</button>
+        <ShareMenu path={'/users/'+encodeURIComponent(profile.user.username)} title={(profile.user.displayName||profile.user.username)+' on DevLog'}/>
       </div>
       {follow.isError&&isAuthenticated&&!own&&<button className="btn btn-secondary btn-sm" onClick={()=>follow.refetch()}>Retry follow status</button>}
       {notice&&<p className="public-profile-notice" role="status">{notice}</p>}

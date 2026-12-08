@@ -12,6 +12,8 @@ export default function EditProfileModal({
   isLoading,
 }) {
   const [bio, setBio] = useState(currentUser?.bio || '');
+  const profileFields = [['displayName','Display name',80],['headline','Professional headline',120],['location','Location (city or region)',100],['website','Website (HTTPS)',300]];
+  const [details,setDetails] = useState(()=>Object.fromEntries(profileFields.map(([key])=>[key,currentUser?.[key]||''])));
   const [avatar, setAvatar] = useState(currentUser?.avatar || '');
   const originalAvatarRef = useRef(currentUser?.avatar || '');
   const [activeTab, setActiveTab] = useState('preset'); // 'preset' | 'upload'
@@ -24,6 +26,7 @@ export default function EditProfileModal({
   useEffect(() => {
     if (isOpen) {
       setBio(currentUser?.bio || '');
+      setDetails(Object.fromEntries(['displayName','headline','location','website'].map(key=>[key,currentUser?.[key]||''])));
       setAvatar(currentUser?.avatar || '');
       originalAvatarRef.current = currentUser?.avatar || '';
       setDialogError('');
@@ -91,9 +94,9 @@ export default function EditProfileModal({
       const uploadedAvatarUrl = uploadResult?.data?.url;
       if (typeof uploadedAvatarUrl !== 'string' || !uploadedAvatarUrl) throw new Error('Image upload did not return a valid URL');
       setAvatar(uploadedAvatarUrl);
-      await onSave({ bio: bio.trim(), avatar: uploadedAvatarUrl });
-      originalAvatarRef.current = uploadedAvatarUrl;
-      onClose();
+      // Preview the upload; persist all changes together on Save.
+      // This avoids unexpectedly closing the form or saving incomplete details.
+
     } catch (err) {
       const errorMsg = extractErrorMessage(err, 'Failed to upload and save image. Please try again.');
       showError(errorMsg);
@@ -120,7 +123,7 @@ export default function EditProfileModal({
     }
 
     try {
-      const profilePayload = { bio: bio.trim() };
+      const profilePayload = { bio: bio.trim(), ...Object.fromEntries(Object.entries(details).map(([key,value])=>[key,value.trim()])) };
       if (avatar.trim() !== originalAvatarRef.current) profilePayload.avatar = avatar.trim();
       await onSave(profilePayload);
       originalAvatarRef.current = avatar.trim();
@@ -425,6 +428,10 @@ export default function EditProfileModal({
             )}
           </div>
 
+          <div className="profile-details-fields">
+            <p className="field-hint">Optional public details. Leave any field blank to hide it. Your account email is not shared.</p>
+            {profileFields.map(([key,label,max])=><label key={key} className="form-label">{label}<input className="form-input" type={key==='website'?'url':'text'} maxLength={max} value={details[key]} onChange={event=>setDetails(prev=>({...prev,[key]:event.target.value}))} placeholder={key==='website'?'https://example.com':undefined}/></label>)}
+          </div>
           {/* Bio / Description Field */}
           <div style={{ marginBottom: '1.75rem' }}>
             <div

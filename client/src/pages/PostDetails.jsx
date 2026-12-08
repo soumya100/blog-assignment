@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useForm, Controller } from 'react-hook-form';
 import MentionInput from '../components/MentionInput';
+import ShareMenu from '../components/ShareMenu';
 import { ProfileLink, UserAvatar } from '../components/PublicIdentity';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -37,8 +38,6 @@ import {
   Clock,
   Edit3,
   Trash2,
-  Share2,
-  Check,
   ArrowLeft,
   Send,
   MessageSquare,
@@ -91,7 +90,6 @@ const PostDetails = () => {
   // Delete Modal state
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null); // { type: 'post' | 'comment', id }
-  const [copiedLink, setCopiedLink] = useState(false);
   const [readingProgress] = useState(0);
   const articleBodyRef = useRef(null);
   const [engagement, setEngagement] = useState({ likes: 0, claps: 0, myReaction: null });
@@ -385,33 +383,6 @@ const PostDetails = () => {
     }
   };
 
-  const handleShare = async () => {
-    const url = window.location.href;
-    try {
-      // navigator.clipboard requires secure context (HTTPS or localhost)
-      if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(url);
-      } else {
-        // Fallback for non-secure contexts (e.g. LAN IP access)
-        const textArea = document.createElement('textarea');
-        textArea.value = url;
-        textArea.style.position = 'fixed';
-        textArea.style.left = '-9999px';
-        textArea.style.top = '-9999px';
-        document.body.appendChild(textArea);
-        textArea.focus();
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-      }
-      setCopiedLink(true);
-      toast.info('Article link copied to clipboard!', { autoClose: 3000 });
-      setTimeout(() => setCopiedLink(false), 2000);
-    } catch (err) {
-      toast.error('Failed to copy link. Please copy the URL from the address bar.', { autoClose: 3500 });
-    }
-  };
-
   if (postLoading) {
     return (
       <div className="container-narrow" style={{ paddingTop: '4rem' }}>
@@ -552,14 +523,8 @@ const PostDetails = () => {
                 {isSavingPost ? 'Saving...' : isSaved ? 'Saved' : 'Save'}
               </button>
             )}
-            <button
-              onClick={handleShare}
-              className="btn btn-secondary btn-sm"
-              title="Copy share link"
-            >
-              {copiedLink ? <Check size={14} style={{ color: 'var(--success)' }} /> : <Share2 size={14} />}
-              {copiedLink ? 'Copied' : 'Share'}
-            </button>
+            {post.status === 'published' && !post.isDeleted && <ShareMenu path={'/posts/'+encodeURIComponent(post.slug||post._id)} title={post.title}/>}
+
 
             {canManagePost && (
               <>
