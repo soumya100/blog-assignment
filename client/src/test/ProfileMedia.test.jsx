@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {render,screen,fireEvent} from '@testing-library/react';
+import {render,screen,fireEvent,act} from '@testing-library/react';
 import EditProfileModal from '../components/EditProfileModal';
 import {uploadImage} from '../services/imageUpload';
 vi.mock('../services/imageUpload',()=>({uploadImage:vi.fn(),IMAGE_ACCEPT:'image/jpeg,image/png,image/webp,image/gif',resolveUploadedImage:vi.fn()}));
@@ -8,6 +8,19 @@ const banner='https://res.cloudinary.com/example/image/upload/banner.png';
 const file=()=>new File(['fixture'],'banner.png',{type:'image/png'});
 describe('Profile media persistence',()=>{
   beforeEach(()=>{uploadImage.mockReset();uploadImage.mockResolvedValue(banner);});
+  test('selected cover is previewed before upload finishes without changing the profile',async()=>{
+    let finish;
+    uploadImage.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
+    const save=vi.fn(async patch=>patch);
+    render(<EditProfileModal isOpen currentUser={{_id:'fixture',username:'google_user',avatar}} onClose={vi.fn()} onSave={vi.fn()} onSaveMedia={save}/>);
+    fireEvent.change(screen.getByLabelText('Choose profile cover picture'),{target:{files:[file()]}});
+    const image=await screen.findByRole('img',{name:'Profile cover picture'});
+    expect(image.getAttribute('src')).toMatch(/^(blob:|data:image\/png)/);
+    expect(save).not.toHaveBeenCalled();
+    await act(async()=>finish(banner));
+    expect(await screen.findByText('Cover picture saved.')).toBeInTheDocument();
+    expect(screen.getByRole('img',{name:'Profile cover picture'})).toHaveAttribute('src',banner);
+  });
   test('cover upload saves only the cover, retains OAuth avatar and unsaved bio',async()=>{
     const save=vi.fn(),close=vi.fn(),media=vi.fn();
     function Harness(){

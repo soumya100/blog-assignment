@@ -16,7 +16,8 @@ import {
   Minimize2,
 } from 'lucide-react';
 import MarkdownContent from './MarkdownContent';
-import { normalizeArticleImageUrl } from './ArticleImage';
+import ArticleImage, { normalizeArticleImageUrl } from './ArticleImage';
+import { useLocalImagePreview } from '../hooks/useLocalImagePreview';
 import { toast } from 'react-toastify';
 
 const toolbar = [
@@ -41,6 +42,8 @@ const MarkdownEditor = ({ value = '', onChange, error, onImageUpload, onUploadBu
   const [imageUrlError, setImageUrlError] = useState('');
   const imageSelection = useRef(null);
   const uploadPending=useRef(false);
+  const localPreview=useLocalImagePreview();
+  const [lastImage,setLastImage]=useState(null);
   const mounted=useRef(true);
   React.useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;};},[]);
   const latest=useRef({value,onChange});
@@ -86,6 +89,7 @@ const MarkdownEditor = ({ value = '', onChange, error, onImageUpload, onUploadBu
     uploadPending.current=true;setUploadingImage(true);onUploadBusyChange?.(true);
     const position=imageSelection.current;
     try{
+      localPreview.choose(file);
       const url=normalizeArticleImageUrl(await onImageUpload(file));
       if(!url)throw new Error('Invalid uploaded image URL.');
       if(!mounted.current)return;
@@ -97,9 +101,10 @@ const MarkdownEditor = ({ value = '', onChange, error, onImageUpload, onUploadBu
       const next=current.slice(0,start)+markdown+current.slice(end);
       if(next.length>200000)throw new Error('Article content limit reached.');
       latest.current.onChange(next);
+      setLastImage({url,markdown,alt});
       requestAnimationFrame(()=>{textareaRef.current?.focus();textareaRef.current?.setSelectionRange(start+markdown.length,start+markdown.length);});
     }catch(error){toast.error(error.message||'Image upload failed. Please try again.');}
-    finally{uploadPending.current=false;if(mounted.current){setUploadingImage(false);onUploadBusyChange?.(false);}}
+    finally{uploadPending.current=false;if(mounted.current){localPreview.clear();setUploadingImage(false);onUploadBusyChange?.(false);}}
   };
 
   return (
@@ -196,6 +201,10 @@ const MarkdownEditor = ({ value = '', onChange, error, onImageUpload, onUploadBu
         />
       )}
 
+      {(localPreview.src || (!preview && lastImage && value.includes(lastImage.markdown))) && <div className="inline-upload-preview">
+        <div className="inline-upload-preview-heading"><strong>{uploadingImage?'Uploading selected image…':'Uploaded image'}</strong>{!uploadingImage&&<button type="button" className="btn btn-secondary btn-sm" onClick={()=>setLastImage(null)}>Dismiss preview</button>}</div>
+        {localPreview.src?<img src={localPreview.src} alt="Selected inline image preview"/>:<ArticleImage src={lastImage.url} alt={lastImage.alt} loading="eager"/>}
+      </div>}
       <div className="markdown-editor-footer">
         <span className="markdown-editor-footer-hint">
           <span className="markdown-status-dot" />

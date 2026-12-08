@@ -27,6 +27,21 @@ describe('Article and profile image uploads',()=>{
     expect(()=>resolveUploadedImage('https://evil.test/file.png')).toThrow();
     expect(()=>resolveUploadedImage('/uploads/../secret.png')).toThrow();
   });
+  test('article cover previews a selected file while storage is pending',async()=>{
+    let finish;
+    apiClient.post.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
+    const change=vi.fn();
+    render(<ArticleCoverField onChange={change}/>);
+    fireEvent.change(screen.getByLabelText('Choose article cover file'),{target:{files:[file()]}});
+    const image=await screen.findByRole('img',{name:'Article cover preview'});
+    expect(image.getAttribute('src')).toMatch(/^(blob:|data:image\/png)/);
+    expect(change).not.toHaveBeenCalled();
+    await screen.findByRole('button',{name:'Uploading…'});
+    // The file reader and API upload run independently from the local preview.
+    await vi.waitFor(()=>expect(finish).toBeTypeOf('function'));
+    await act(async()=>finish({data:{url:hosted}}));
+    expect(change).toHaveBeenCalledWith(hosted);
+  });
   test('cover field preserves URL entry, uploads, previews and removes a cover',async()=>{
     function Harness(){const [value,setValue]=useState('');return <ArticleCoverField value={value} onChange={setValue}/>;}
     render(<Harness/>);

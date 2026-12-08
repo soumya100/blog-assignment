@@ -2881,3 +2881,9 @@ a.profile-avatar:hover { box-shadow: 0 0 0 2px var(--accent-primary); }
 .profile-cover-editor{margin-bottom:1.5rem;}
 .profile-cover-editor h3{font-size:1rem;margin-bottom:.6rem;}
 .profile-cover-editor .profile-cover-banner{height:140px;}
+
+/* Local file previews stay separate from persisted media URLs. */
+.profile-cover-error{position:absolute;inset:0;display:grid;place-items:center;padding:1rem;color:#fff;font-size:.85rem;background:rgba(15,23,42,.65);text-align:center;}
+.inline-upload-preview{padding:.85rem;border-top:1px solid var(--border-subtle);background:var(--bg-surface);}
+.inline-upload-preview-heading{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.65rem;font-size:.85rem;}
+.inline-upload-preview img{display:block;max-width:100%;max-height:240px;width:auto;height:auto;object-fit:contain;border-radius:8px;}
