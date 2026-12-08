@@ -2866,3 +2866,7 @@ a.profile-avatar:hover { box-shadow: 0 0 0 2px var(--accent-primary); }
 .share-menu-panel .form-label { display: grid; gap: .35rem; }
 .share-menu-panel input { min-width: 0; }
 @media(max-width:600px){ .share-menu-panel { position: fixed; left: 16px; right: 16px; top: auto; bottom: 16px; width: auto; max-height: 75vh; overflow-y: auto; } .connection-list li { flex-wrap: wrap; } .connection-list li > .btn { margin-inline-start: auto; } }
+
+/* Portal-based share panel avoids clipping inside backdrop-filter cards. */
+.share-menu-panel { position: fixed; top: 50%; right: auto; left: 50%; transform: translate(-50%,-50%); max-height: 85vh; overflow-y: auto; z-index: 1000; }
+@media(max-width:600px){ .share-menu-panel { top: auto; left: 16px; right: 16px; bottom: 16px; transform: none; max-height: 75vh; } }

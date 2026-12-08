@@ -98,7 +98,7 @@ export default function EditProfileModal({
       // This avoids unexpectedly closing the form or saving incomplete details.
 
     } catch (err) {
-      const errorMsg = extractErrorMessage(err, 'Failed to upload and save image. Please try again.');
+      const errorMsg = extractErrorMessage(err, 'Failed to upload image. Please try again.');
       showError(errorMsg);
     } finally {
       setIsProcessingFile(false);
@@ -422,7 +422,7 @@ export default function EditProfileModal({
                   disabled={isProcessingFile || isLoading}
                   className="btn btn-secondary btn-sm"
                 >
-                  {isProcessingFile || isLoading ? 'Uploading & Saving Photo...' : 'Browse Local Files'}
+                  {isProcessingFile || isLoading ? 'Uploading Photo...' : 'Browse Local Files'}
                 </button>
               </div>
             )}
