@@ -6,6 +6,7 @@ const helmet = require('helmet');
 const cookieParser = require('cookie-parser');
 const morgan = require('morgan');
 const env = require('./config/env');
+const { issueCsrfToken, verifyCsrfToken } = require('./middleware/csrf');
 const routes = require('./routes');
 const { apiLimiter, uploadReadLimiter } = require('./middleware/rateLimiter');
 const { sanitizeInput } = require('./middleware/security');
@@ -94,7 +95,7 @@ app.use(
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'Accept', 'X-CSRF-Token'],
     exposedHeaders: ['set-cookie'],
   })
 );
@@ -121,6 +122,15 @@ app.use((req, res, next) => {
       (cookieAuth && env.NODE_ENV === 'production' && !origin)) {
     return res.status(403).json({ success: false, error: { code: 'CSRF_ORIGIN_REJECTED', message: 'Request origin is not trusted' } });
   }
+  // Cookie credentials are ambient, even if a Bearer header is also present.
+  // Explicit non-browser API requests without cookies may use body/Bearer auth.
+  const browserRequest = Boolean(origin || req.get('sec-fetch-site') || cookieAuth);
+  if (browserRequest && !verifyCsrfToken(
+    req.cookies[env.NODE_ENV === 'production' ? '__Host-csrfToken' : 'csrfToken'],
+    req.get('X-CSRF-Token'), req
+  )) {
+    return res.status(403).json({ success: false, error: { code: 'CSRF_TOKEN_INVALID', message: 'Missing or invalid CSRF token' } });
+  }
   return next();
 });
 
@@ -141,6 +151,9 @@ app.use('/api', (req, res, next) => {
   if (!/^(?:\/v1)?\/(?:sitemap|rss)\.xml\/?$/.test(req.path)) res.set('X-Robots-Tag', 'noindex');
   next();
 });
+
+// Issue a non-cacheable session-bound token before browser mutations.
+app.get(['/api/v1/auth/csrf', '/api/auth/csrf'], issueCsrfToken);
 
 // Versioned API Routes (and /api compatibility alias for provider callbacks)
 app.use('/api/v1', routes);
