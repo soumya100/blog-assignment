@@ -116,6 +116,7 @@ const DraftEditor = () => {
   };
 
   const handleSave = async () => {
+    if (imageUploading) return;
     setSaveError('');
     try {
       const saved = await save();
@@ -133,7 +134,7 @@ const DraftEditor = () => {
   const persistDraft = useCallback(async () => {
     const current = payload();
     const serialized = JSON.stringify(current);
-    if (serialized === lastSaved.current || busy) return;
+    if (serialized === lastSaved.current || busy || imageUploading) return;
     try {
       setAutosaveStatus('Saving to your account…');
       if (isEditing) {
@@ -149,14 +150,14 @@ const DraftEditor = () => {
     } catch {
       setAutosaveStatus('Autosave failed — use Save draft to retry');
     }
-  }, [title, content, excerpt, coverImage, tagsInput, isEditing, id, busy, updateDraft, createDraft, navigate, revision]);
+  }, [title, content, excerpt, coverImage, tagsInput, isEditing, id, busy, imageUploading, updateDraft, createDraft, navigate, revision]);
 
   useEffect(() => {
-    if (!loaded) return undefined;
+    if (!loaded || imageUploading) return undefined;
     if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current);
     autosaveTimer.current = window.setTimeout(persistDraft, 1200);
     return () => { if (autosaveTimer.current) window.clearTimeout(autosaveTimer.current); };
-  }, [loaded, title, content, excerpt, coverImage, tagsInput, persistDraft]);
+  }, [loaded, title, content, excerpt, coverImage, tagsInput, imageUploading, persistDraft]);
   const handlePublish = async () => {
     if(imageUploading)return;
     setSaveError('');

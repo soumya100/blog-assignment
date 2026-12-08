@@ -60,6 +60,34 @@ describe('Article and profile image uploads',()=>{
     expect(await screen.findByRole('alert')).toHaveTextContent('Storage unavailable');
     expect(screen.getByRole('img',{name:'Article cover preview'})).toHaveAttribute('src','https://example.test/old.png');
   });
+  test('write mode renders all stored Markdown images, including after draft remount',()=>{
+    const content='![First]('+hosted+')\n\n![Second]('+hosted+'?v=2)';
+    const {unmount}=render(<MarkdownEditor value={content} onChange={vi.fn()}/>);
+    expect(screen.getByRole('region',{name:'Live article preview'})).toBeVisible();
+    expect(screen.getByRole('img',{name:'First'})).toHaveAttribute('src',hosted);
+    expect(screen.getByRole('img',{name:'Second'})).toHaveAttribute('src',hosted+'?v=2');
+    unmount();
+    render(<MarkdownEditor value={content} onChange={vi.fn()}/>);
+    expect(screen.getByRole('img',{name:'First'})).toBeVisible();
+    fireEvent.click(screen.getByRole('tab',{name:'Preview'}));
+    expect(screen.getByRole('img',{name:'Second'})).toBeVisible();
+    expect(screen.queryByRole('region',{name:'Live article preview'})).not.toBeInTheDocument();
+  });
+  test('inline upload displays pending file, then the rendered image in Write mode',async()=>{
+    let resolve;
+    const uploader=vi.fn(()=>new Promise(done=>{resolve=done;}));
+    function Harness(){const [value,setValue]=useState('');return <MarkdownEditor value={value} onChange={setValue} onImageUpload={uploader}/>;}
+    render(<Harness/>);
+    fireEvent.click(screen.getByRole('button',{name:'Upload image'}));
+    fireEvent.change(screen.getByLabelText('Choose inline article image'),{target:{files:[file()]}});
+    expect(await screen.findByRole('img',{name:'Selected inline image preview'})).toBeVisible();
+    expect(screen.getByRole('textbox',{name:'Article content'})).toHaveValue('');
+    await act(async()=>resolve(hosted));
+    expect(await screen.findByRole('img',{name:'diagram'})).toHaveAttribute('src',hosted);
+    expect(screen.getByRole('tab',{name:'Write'})).toHaveAttribute('aria-selected','true');
+    expect(screen.getByRole('textbox',{name:'Article content'})).toHaveValue('![diagram]('+hosted+')');
+    expect(screen.queryByRole('img',{name:'Selected inline image preview'})).not.toBeInTheDocument();
+  });
   test('inline upload retains newer text typed while awaiting storage',async()=>{
     let resolve;
     const uploader=vi.fn(()=>new Promise(done=>{resolve=done;}));
