@@ -674,7 +674,7 @@ const PostDetails = () => {
           <form onSubmit={handleSubmit(onCommentSubmit)} noValidate className="fb-top-composer">
             <UserAvatar user={user}/>
             <div className="fb-composer-body">
-              <Controller control={control} name="content" render={({field})=><MentionInput {...field} rows={3} aria-label="Write a comment" className={errors.content?'auth-input-error':''} placeholder="Write a constructive response or question..."/>}/>
+              <Controller control={control} name="content" render={({field})=><MentionInput {...field} initialUsers={[post.author].filter(author=>author && author._id!==user?._id)} rows={3} aria-label="Write a comment" className={errors.content?'auth-input-error':''} placeholder="Write a constructive response or question..."/>}/>
               {errors.content && (
                 <div style={{ color: '#ef4444', fontSize: '0.75rem', marginTop: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
                   <AlertCircle size={12} />

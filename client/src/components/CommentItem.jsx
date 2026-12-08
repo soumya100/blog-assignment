@@ -352,7 +352,7 @@ export default function CommentItem({
         <form onSubmit={handleSendReply} className="fb-inline-reply-box">
           <UserAvatar user={currentUser} className="fb-avatar-sm"/>
           <div className="reply-composer-body">
-            <MentionInput className="reply-composer-input" rows={2} aria-label="Reply text" placeholder={`Reply to ${comment.author?.username || 'comment'}...`} value={replyText} onChange={setReplyText} disabled={isSubmittingReply} autoFocus />
+            <MentionInput initialUsers={[comment.author].filter(author=>author && author._id!==currentUser?._id)} className="reply-composer-input" rows={2} aria-label="Reply text" placeholder={`Reply to ${comment.author?.username || 'comment'}...`} value={replyText} onChange={setReplyText} disabled={isSubmittingReply} autoFocus />
             <div className="reply-composer-actions">
               <span className="reply-composer-hint">Use @ to mention someone</span>
               <button type="button" className="btn btn-secondary comment-action-button" onClick={()=>{setShowReplyBox(false);setReplyText('');}} aria-label="Cancel reply">Cancel</button>

@@ -515,7 +515,7 @@ const updateComment = async (commentId, content, user, req) => {
 
   comment.content = content;
   await comment.save();
-  await recordMentions(content, comment.author, comment._id, comment.post);
+  if (isOwner) await recordMentions(content, comment.author, comment._id, comment.post);
   await comment.populate({ path: 'author', select: 'username avatar', transform: sanitizePublicUser });
 
   if (req) {

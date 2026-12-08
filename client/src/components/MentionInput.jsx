@@ -15,7 +15,7 @@ export function insertMention(text, token, username) {
   return inserted.length <= 1000 ? { text: inserted, cursor: token.start + username.length + 2 } : null;
 }
 
-const MentionInput = forwardRef(function MentionInput({ value = '', onChange, onBlur, className = '', disabled, rows = 2, ...props }, forwardedRef) {
+const MentionInput = forwardRef(function MentionInput({ value = '', onChange, onBlur, className = '', disabled, rows = 2, initialUsers = [], ...props }, forwardedRef) {
   const id = useId();
   const field = useRef(null);
   const [token, setToken] = useState(null);
@@ -24,7 +24,9 @@ const MentionInput = forwardRef(function MentionInput({ value = '', onChange, on
   const [selected, setSelected] = useState(0);
   const query = token?.query;
   const open = token !== null && !disabled;
-  const currentResults = results.filter(user => user.username.startsWith(query || ''));
+  // Immediate contextual suggestions at @; server lookup after two characters.
+  const candidates = query?.length >= 2 ? results : initialUsers;
+  const currentResults = [...new Map(candidates.filter(user => user && typeof user.username === 'string' && /^[A-Za-z0-9_]{3,30}$/.test(user.username) && user.username.startsWith(query || '')).map(user => [user.username,user])).values()].slice(0,8);
   useEffect(() => {
     setResults([]); setSelected(0);
     if (!open || query.length < 2) { setStatus(''); return; }
@@ -73,7 +75,7 @@ const MentionInput = forwardRef(function MentionInput({ value = '', onChange, on
       onKeyDown={handleKeys} onBlur={event => { setToken(null); onBlur?.(event); }} />
     {open && <div className="mention-popover">
       {currentResults.length > 0 ? <div id={id + '-list'} role="listbox" aria-label="Mention suggestions">
-        {currentResults.map((user,i)=><div key={user._id} id={id + '-option-' + i} role="option" aria-selected={i===selected} className={'mention-option ' + (i===selected?'active':'')} onMouseDown={event=>event.preventDefault()} onClick={()=>choose(user)}>
+        {currentResults.map((user,i)=><div key={user._id} id={id + '-option-' + i} role="option" aria-selected={i===selected} className={'mention-option ' + (i===selected?'active':'')} onPointerDown={event=>event.preventDefault()} onMouseDown={event=>event.preventDefault()} onClick={()=>choose(user)}>
           <UserAvatar user={user} linked={false} className="fb-avatar-sm"/><span>@{user.username}</span>
         </div>)}
       </div> : <p role="status">{query.length < 2 ? 'Type at least 2 username characters' : status || 'Searching users…'}</p>}

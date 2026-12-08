@@ -36,8 +36,8 @@ function ProfileDetails({ username }) {
     finally{pending.current=false;setBusy(false);}
   };
   const share=async()=>{try{await navigator.clipboard.writeText(window.location.href);setNotice('Profile link copied.');}catch{setNotice('Copy the profile URL from your address bar.');}};
-  if(query.isPending)return <main className="container-narrow public-profile-page"><SEO title="Loading profile" noIndex/><p role="status">Loading profile…</p></main>;
-  if(query.isError||!profile)return <main className="container-narrow public-profile-page"><SEO title="Profile unavailable" noIndex/><h1>{query.error?.status===404?'Profile not found':'Profile unavailable'}</h1><p>This profile may no longer be available.</p><button className="btn btn-secondary" onClick={()=>query.refetch()}>Try again</button> <Link to="/">Explore articles</Link></main>;
+  if(query.isPending)return <section className="container-narrow public-profile-page"><SEO title="Loading profile" noIndex/><p role="status">Loading profile…</p></section>;
+  if(query.isError||!profile)return <section className="container-narrow public-profile-page"><SEO title="Profile unavailable" noIndex/><h1>{query.error?.status===404?'Profile not found':'Profile unavailable'}</h1><p>This profile may no longer be available.</p><button className="btn btn-secondary" onClick={()=>query.refetch()}>Try again</button> <Link to="/">Explore articles</Link></section>;
   return <section className="container-narrow public-profile-page">
     <SEO title={profile.user.username+' — Developer profile'} description={profile.user.bio||'Explore published articles by '+profile.user.username} noIndex/>
     <Link to="/" className="profile-back"><ArrowLeft size={16}/> Explore articles</Link>
