@@ -31,3 +31,37 @@ jobs:
         uses: github/codeql-action/autobuild@v4
       - name: Analyze
         uses: github/codeql-action/analyze@v4
+        with:
+          output: ${{ runner.temp }}/devlog-codeql-results
+      - name: Report CodeQL diagnostic locations
+        if: always()
+        env:
+          SARIF_DIR: ${{ runner.temp }}/devlog-codeql-results
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from urllib.parse import urlsplit
+
+          # Report only rule identifiers and locations in the image upload
+          # implementation. Do not print source excerpts, environment or tokens.
+          files = {
+              "client/src/services/imageUpload.js",
+              "server/src/controllers/uploadController.js",
+              "server/src/services/publicImageDelivery.js",
+          }
+          for sarif in Path(os.environ["SARIF_DIR"]).glob("*.sarif"):
+              data = json.loads(sarif.read_text(encoding="utf-8"))
+              for run in data.get("runs", []):
+                  for result in run.get("results", []):
+                      for location in result.get("locations", []):
+                          physical = location.get("physicalLocation", {})
+                          uri = physical.get("artifactLocation", {}).get("uri", "")
+                          path = urlsplit(uri).path
+                          match = next((f for f in files if path == f or path.endswith("/" + f)), None)
+                          if match:
+                              rule = result.get("ruleId", "unknown")
+                              line = physical.get("region", {}).get("startLine", 0)
+                              print(json.dumps({"rule": rule, "file": match, "line": line}, ensure_ascii=True))
+          PY

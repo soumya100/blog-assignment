@@ -15,6 +15,7 @@ export function resolveUploadedImage(value,{relative=false}={}){
   }
   const url=new URL(value);
   if(url.protocol!=='https:'||url.hostname!=='res.cloudinary.com'||url.username||url.password||url.port)throw new Error('Invalid image URL returned by storage.');
+  if(!/^\/[A-Za-z0-9_-]+\/image\/upload\//.test(url.pathname)||url.search||url.hash||/\/s--[^/]+--\//.test(url.pathname))throw new Error('Storage returned a restricted image URL. Please upload again.');
   return url.href;
 }
 export async function uploadImage(file,{relative=false,maxDimension=1920}={}){
