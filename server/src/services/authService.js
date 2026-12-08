@@ -579,7 +579,7 @@ const resetPassword = async ({ token, newPassword, req }) => {
 /**
  * Update authenticated user profile (bio, avatar)
  */
-const updateProfile = async ({ userId, bio, avatar, req }) => {
+const updateProfile = async ({ userId, bio, avatar, displayName, headline, location, website, req }) => {
   const user = await User.findById(userId);
   if (!user) {
     const error = new Error('User not found');
@@ -591,6 +591,10 @@ const updateProfile = async ({ userId, bio, avatar, req }) => {
   if (typeof bio === 'string') {
     user.bio = bio.trim().slice(0, 250);
   }
+  if (typeof displayName === 'string') user.displayName = displayName;
+  if (typeof headline === 'string') user.headline = headline;
+  if (typeof location === 'string') user.location = location;
+  if (typeof website === 'string') user.website = website;
 
   if (typeof avatar === 'string') {
     user.avatar = avatar.trim();

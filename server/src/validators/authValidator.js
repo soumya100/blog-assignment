@@ -74,6 +74,14 @@ const verifyOtpSchema = z.object({
 });
 
 const updateProfileSchema = z.object({
+  displayName: z.string().trim().max(80).optional(),
+  headline: z.string().trim().max(120).optional(),
+  location: z.string().trim().max(100).optional(),
+  website: z.string().trim().max(300).refine(value => {
+    if (!value) return true;
+    try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password; }
+    catch { return false; }
+  }, 'Enter a valid HTTPS website URL').optional(),
   bio: z.string().max(250, 'Bio cannot exceed 250 characters').optional().nullable(),
   avatar: z.string().max(500, 'Avatar URL cannot exceed 500 characters').refine((value) => {
     if (!value) return true;

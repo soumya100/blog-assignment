@@ -64,6 +64,10 @@ const userSchema = new mongoose.Schema(
       maxlength: [250, 'Bio cannot exceed 250 characters'],
       default: '',
     },
+    displayName: { type: String, trim: true, maxlength: 80, default: '' },
+    headline: { type: String, trim: true, maxlength: 120, default: '' },
+    location: { type: String, trim: true, maxlength: 100, default: '' },
+    website: { type: String, trim: true, maxlength: 300, default: '' },
     lastLoginAt: {
       type: Date,
     },
