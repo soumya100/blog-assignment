@@ -29,4 +29,17 @@ const sanitizePublicUser = (user) => {
   return value;
 };
 
-module.exports = { sanitizePublicUser, isAllowedAvatar };
+// Profile banners must be stored by this application's image provider.
+const isAllowedProfileCover = value => {
+  if (typeof value !== 'string' || value.length > 500) return false;
+  if (!value) return true;
+  if (/^\/uploads\/[A-Za-z0-9_-]+\.(?:jpg|jpeg|png|webp|gif)$/i.test(value)) return env.NODE_ENV !== 'production';
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname === 'res.cloudinary.com' &&
+      !url.username && !url.password && !url.port &&
+      Boolean(env.CLOUDINARY_CLOUD_NAME) &&
+      url.pathname.startsWith('/' + env.CLOUDINARY_CLOUD_NAME + '/image/upload/');
+  } catch { return false; }
+};
+module.exports = { sanitizePublicUser, isAllowedAvatar, isAllowedProfileCover };

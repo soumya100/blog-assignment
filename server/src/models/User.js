@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { isAllowedAvatar } = require('../utils/publicUser');
+const { isAllowedAvatar, isAllowedProfileCover } = require('../utils/publicUser');
 const bcrypt = require('bcryptjs');
 const { ROLES, USER_STATUS } = require('../constants/roles');
 
@@ -68,6 +68,7 @@ const userSchema = new mongoose.Schema(
     headline: { type: String, trim: true, maxlength: 120, default: '' },
     location: { type: String, trim: true, maxlength: 100, default: '' },
     website: { type: String, trim: true, maxlength: 300, default: '' },
+    coverPhoto: { type: String, default: '', maxlength: 500, validate: isAllowedProfileCover },
     lastLoginAt: {
       type: Date,
     },
@@ -121,6 +122,7 @@ userSchema.methods.toSafeObject = function () {
   delete obj.password;
   delete obj.__v;
   if (!isAllowedAvatar(obj.avatar)) obj.avatar = '';
+  if (!isAllowedProfileCover(obj.coverPhoto)) obj.coverPhoto = '';
   return obj;
 };
 

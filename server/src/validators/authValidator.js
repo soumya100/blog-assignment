@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const { isAllowedProfileCover } = require('../utils/publicUser');
 
 const registerSchema = z.object({
   username: z
@@ -74,6 +75,7 @@ const verifyOtpSchema = z.object({
 });
 
 const updateProfileSchema = z.object({
+  coverPhoto: z.string().trim().max(500).refine(isAllowedProfileCover, 'Choose an uploaded profile cover image').optional(),
   displayName: z.string().trim().max(80).optional(),
   headline: z.string().trim().max(120).optional(),
   location: z.string().trim().max(100).optional(),

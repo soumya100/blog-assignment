@@ -294,7 +294,7 @@ const getMe = async (req, res) => {
 
 const updateProfile = async (req, res, next) => {
   try {
-    const { bio, avatar, displayName, headline, location, website } = req.body;
+    const { bio, avatar, displayName, headline, location, website, coverPhoto } = req.body;
     const user = await authService.updateProfile({
       userId: req.user._id,
       bio,
@@ -303,6 +303,7 @@ const updateProfile = async (req, res, next) => {
       headline,
       location,
       website,
+      coverPhoto,
       req,
     });
 

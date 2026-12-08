@@ -30,7 +30,7 @@ describe('Public profiles and mention suggestions',()=>{
   test('public profile exposes only public fields and published articles',async()=>{
     const result=await request(app).get('/api/v1/users/profile/Alice_dev');
     expect(result.status).toBe(200);
-    expect(Object.keys(result.body.data.user).sort()).toEqual(['_id','avatar','bio','createdAt','username','displayName','headline','location','website'].sort());
+    expect(Object.keys(result.body.data.user).sort()).toEqual(['_id','avatar','bio','createdAt','username','displayName','headline','location','website','coverPhoto'].sort());
     expect(result.body.data.articles.map(item=>item.slug)).toEqual(['public-profile-post']);
     expect(result.body.data.stats.articles).toBe(1);
     expect(result.body.data.articles[0].content).toBeUndefined();
@@ -53,6 +53,19 @@ describe('Public profiles and mention suggestions',()=>{
     expect((await request(app).get('/api/v1/users/profile/Alice_dev')).body.data.user.displayName).toBe('');
     expect((await request(app).patch('/api/v1/auth/profile').set('Authorization','Bearer '+token).send({website:'javascript:alert(1)'})).status).toBe(400);
     expect((await request(app).patch('/api/v1/auth/profile').set('Authorization','Bearer '+token).send({displayName:'x'.repeat(81)})).status).toBe(400);
+  });
+  test('owners can set and remove a stored profile banner, but cannot use arbitrary remote URLs',async()=>{
+    const path='/api/v1/auth/profile';
+    const coverPhoto='/uploads/profile-banner.png';
+    expect((await request(app).patch(path).send({coverPhoto})).status).toBe(401);
+    const saved=await request(app).patch(path).set('Authorization','Bearer '+token).send({coverPhoto});
+    expect(saved.status).toBe(200);
+    expect((await request(app).get('/api/v1/users/profile/reader_dev')).body.data.user.coverPhoto).toBe(coverPhoto);
+    for(const invalid of ['javascript:alert(1)','https://untrusted.example/banner.png','/uploads/../secret.png','data:image/png;base64,abc']){
+      expect((await request(app).patch(path).set('Authorization','Bearer '+token).send({coverPhoto:invalid})).status).toBe(400);
+    }
+    expect((await request(app).patch(path).set('Authorization','Bearer '+token).send({coverPhoto:''})).status).toBe(200);
+    expect((await request(app).get('/api/v1/users/profile/reader_dev')).body.data.user.coverPhoto).toBe('');
   });
   test('private connection lists show only the signed-in owner’s active connections',async()=>{
     const Follow=require('../../src/models/AuthorFollow');
